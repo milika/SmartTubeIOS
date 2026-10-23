@@ -169,6 +169,18 @@ public struct TOSPlayerView: View {
         // before presenting this view. Nothing to do here.
     }
 
+    #if os(iOS)
+    /// WKWebView insets its page by the safe area by default, so the video is centred in
+    /// the safe rectangle. On a normal iPhone that rectangle is symmetric left/right. On
+    /// iPhone Duo (#145) the system keeps an 84 pt strip on one side, which pushed the
+    /// video off-centre and shrank it. When the side insets differ, let the page fill the
+    /// whole window instead; symmetric devices keep the default behaviour.
+    private func applyWebViewInsetBehavior(_ webView: WKWebView, insets: EdgeInsets) {
+        let asymmetric = abs(insets.leading - insets.trailing) > 20
+        webView.scrollView.contentInsetAdjustmentBehavior = asymmetric ? .never : .automatic
+    }
+    #endif
+
     public var body: some View {
         // IMPORTANT: `.ignoresSafeArea()` must NOT be applied to this GeometryReader
         // (or anywhere in its modifier chain) — doing so makes `geo.safeAreaInsets`
@@ -247,6 +259,12 @@ public struct TOSPlayerView: View {
                         }
                     )
                     .ignoresSafeArea()
+                    #if os(iOS)
+                    .onAppear { applyWebViewInsetBehavior(vm.webView, insets: geo.safeAreaInsets) }
+                    .onChange(of: geo.safeAreaInsets) { _, insets in
+                        applyWebViewInsetBehavior(vm.webView, insets: insets)
+                    }
+                    #endif
 
                     #if os(iOS)
                     // Keep WebKit visible for YouTube's player checks, but cover its

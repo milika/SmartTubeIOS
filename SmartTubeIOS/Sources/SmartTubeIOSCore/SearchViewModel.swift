@@ -128,9 +128,31 @@ public final class SearchViewModel {
             } else {
                 results.append(contentsOf: group.videos)
             }
+            results = Self.applyClientSort(results, order: filter.sortOrder)
             nextPageToken = group.nextPageToken
         } catch {
             if !Task.isCancelled { self.error = error }
+        }
+    }
+
+    /// YouTube ignores the `sort` search param for every client (checked WEB, MWEB and
+    /// ANDROID in 2026-10), so "Upload date" and "View count" are applied to the loaded
+    /// results here. Stable: ties and videos without a date or count keep their order, last.
+    nonisolated static func applyClientSort(_ videos: [Video], order: SearchFilter.SortOrder) -> [Video] {
+        func sorted<K: Comparable>(by key: (Video) -> K?) -> [Video] {
+            videos.enumerated().sorted { a, b in
+                switch (key(a.element), key(b.element)) {
+                case let (x?, y?): return x != y ? x > y : a.offset < b.offset
+                case (_?, nil): return true
+                case (nil, _?): return false
+                case (nil, nil): return a.offset < b.offset
+                }
+            }.map(\.element)
+        }
+        switch order {
+        case .uploadDate: return sorted { $0.publishedAt }
+        case .viewCount: return sorted { $0.viewCount }
+        case .relevance, .rating: return videos
         }
     }
 

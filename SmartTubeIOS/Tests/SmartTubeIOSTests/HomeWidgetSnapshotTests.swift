@@ -117,7 +117,7 @@ struct HomeWidgetSnapshotTests {
     func watchURLRoundTrips() {
         let item = HomeWidgetSnapshot.Item(
             id: "dQw4w9WgXcQ", title: "t", channelTitle: "c", duration: nil, isLive: false)
-        #expect(item.watchURL.absoluteString == "smarttube://watch?v=dQw4w9WgXcQ")
+        #expect(item.watchURL.absoluteString == "footube://watch?v=dQw4w9WgXcQ")
         #expect(SmartTubeURLScheme.videoID(from: item.watchURL) == "dQw4w9WgXcQ")
     }
 }

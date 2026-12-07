@@ -7,7 +7,7 @@ import UIKit
 import MediaPlayer
 #endif
 
-private let playerLog = CrashlyticsLogger(category: "Player")
+private let playerLog = AppLogger(category: "Player")
 
 // MARK: - Load Video Lifecycle
 
@@ -31,12 +31,12 @@ extension PlaybackViewModel {
         // If the exact same video is already being loaded, ignore the duplicate call.
         // SwiftUI can trigger load() multiple times during a single navigation (e.g.
         // selectedVideo binding re-evaluated while a queue autoplay is in flight).
-        // Each duplicate spawns its own loadAsync → its own Crashlytics event storm.
+        // Each duplicate spawns its own loadAsync → its own local log storm.
         if currentVideo?.id == video.id, isLoading {
             playerLog.notice("[load] already loading \(video.id) — ignoring duplicate call")
             return
         }
-        CrashlyticsLogger.setVideoContext(id: video.id, title: video.title)
+        AppLogger.logVideoContext(id: video.id, title: video.title)
         // Cancel any previous in-flight load so we never have two concurrent API
         // fetches for the same (or different) video running at the same time.
         loadTask?.cancel()
@@ -518,9 +518,9 @@ extension PlaybackViewModel {
                                     "AVPlayerItemPlaybackStalled at t=\(t)s (stall #\(self.stallCount))"
                             ]
                         )
-                        playerLog.recordNonFatal(
+                        playerLog.logError(
                             stallError,
-                            userInfo: [
+                            context: [
                                 "video_id": self.currentVideo?.id ?? "unknown",
                                 "stall_at_time": String(t),
                                 "stall_count": String(self.stallCount),
@@ -586,8 +586,8 @@ extension PlaybackViewModel {
             // Check VideoPreloadCache for all data types. Fresh hits skip the network
             // call entirely; partial hits fill only the missing pieces in parallel.
             let cached = await VideoPreloadCache.shared.consume(videoId: video.id)
-            // Log the full cache verdict as a single breadcrumb so wrong-video / prefetch-race
-            // scenarios are immediately visible in Firebase reports.
+            // Log the full cache verdict as a single entry so wrong-video / prefetch-race
+            // scenarios are immediately visible in local logs.
             let cacheVerdict =
                 "playerInfo=\(cached.playerInfo != nil) nextInfo=\(cached.nextInfo != nil) sponsor=\(cached.sponsorSegments != nil) endCards=\(cached.endCards != nil) tracking=\(cached.trackingURLs != nil) complete=\(cached.isComplete)"
             if cached.playerInfo != nil {
@@ -647,7 +647,7 @@ extension PlaybackViewModel {
                         // including the TV-authenticated path (an authenticated request
                         // carries the same blocked IP and will fail too). Throw immediately
                         // so the error banner appears with the specific VPN message and
-                        // without a "Try Again" button. Suppress Crashlytics recording —
+                        // without a "Try Again" button. Suppress structured local error logging —
                         // this is a user-side network condition, not an app bug.
                         playerLog.error("⚠️ iOS client detected IP block — reason: \(reason)")
                         throw error
@@ -898,7 +898,7 @@ extension PlaybackViewModel {
                             self.lastSuccessfulStreamType = isHLS ? "primaryHLS" : "primaryDirect"
                         }
                         if elapsedMs > 4_000 {
-                            CrashlyticsLogger.recordSlowVideoLoad(
+                            AppLogger.logSlowVideoLoad(
                                 videoId: self.currentVideo?.id ?? "unknown",
                                 elapsedMs: elapsedMs,
                                 streamType: self.lastSuccessfulStreamType,
@@ -1004,7 +1004,7 @@ extension PlaybackViewModel {
                 }
             }
 
-            // Observe playback stalls and record them as Crashlytics non-fatals (bug #193).
+            // Observe playback stalls and log them as local errors (bug #193).
             stallObserverTask?.cancel()
             stallObserverTask = Task { @MainActor [weak self] in
                 let notifications = NotificationCenter.default.notifications(
@@ -1026,9 +1026,9 @@ extension PlaybackViewModel {
                                 "AVPlayerItemPlaybackStalled at t=\(t)s (stall #\(self.stallCount))"
                         ]
                     )
-                    playerLog.recordNonFatal(
+                    playerLog.logError(
                         stallError,
-                        userInfo: [
+                        context: [
                             "video_id": self.currentVideo?.id ?? "unknown",
                             "stall_at_time": String(t),
                             "stall_count": String(self.stallCount),

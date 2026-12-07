@@ -2,17 +2,20 @@ import Foundation
 
 // MARK: - SmartTubeURLScheme (#84)
 //
-// Parses the app's own `smarttube://` URL scheme, used by the Share Extension
-// (`smarttube://video/VIDEO_ID`) and by hand-built links from Shortcuts/browser address
-// bars using YouTube's own watch-URL query param shape (`smarttube://watch?v=VIDEO_ID`).
+// Parses the app's own `footube://` URL scheme, used by the Share Extension
+// (`footube://video/VIDEO_ID`) and by hand-built links from Shortcuts/browser address
+// bars using YouTube's own watch-URL query param shape (`footube://watch?v=VIDEO_ID`).
 // Pulled out of AppEntry.swift's handleOpenURL (a different module, not covered by
 // `swift test`) so this parsing has real unit coverage.
 
 public enum SmartTubeURLScheme {
+    /// Custom URL scheme registered in `Info.plist` (`CFBundleURLSchemes`).
+    public static let scheme = "footube"
+
     /// Returns the video ID encoded in `url`, or `nil` if `url` isn't a recognized
-    /// `smarttube://` video link.
+    /// `footube://` video link.
     public static func videoID(from url: URL) -> String? {
-        guard url.scheme?.lowercased() == "smarttube" else { return nil }
+        guard url.scheme?.lowercased() == scheme else { return nil }
         let videoID: String?
         switch url.host?.lowercased() {
         case "video":
@@ -30,14 +33,14 @@ public enum SmartTubeURLScheme {
 
 // MARK: - Routes (App Intents, Spotlight)
 //
-// Everything Siri / Shortcuts / Spotlight can ask the app to do, as `smarttube://` URLs so
+// Everything Siri / Shortcuts / Spotlight can ask the app to do, as `footube://` URLs so
 // the app has a single entry point (AppEntry.handleOpenURL) for all of them:
-//   smarttube://video/ID, smarttube://watch?v=ID   play a video
-//   smarttube://search?q=TEXT                      search
-//   smarttube://section/TYPE                       open a Home section (BrowseSection.SectionType)
-//   smarttube://play/watchlater                    play the first Watch Later video
-//   smarttube://play/continue                      resume the last watched video
-//   smarttube://channel/ID                         open a channel
+//   footube://video/ID, footube://watch?v=ID   play a video
+//   footube://search?q=TEXT                    search
+//   footube://section/TYPE                     open a Home section (BrowseSection.SectionType)
+//   footube://play/watchlater                  play the first Watch Later video
+//   footube://play/continue                    resume the last watched video
+//   footube://channel/ID                       open a channel
 
 public enum SmartTubeRoute: Equatable, Sendable {
     case video(id: String)
@@ -52,7 +55,7 @@ public enum SmartTubeRoute: Equatable, Sendable {
             self = .video(id: id)
             return
         }
-        guard url.scheme?.lowercased() == "smarttube" else { return nil }
+        guard url.scheme?.lowercased() == SmartTubeURLScheme.scheme else { return nil }
         let first = url.pathComponents.first { $0 != "/" }
         switch url.host?.lowercased() {
         case "search":
@@ -80,7 +83,7 @@ public enum SmartTubeRoute: Equatable, Sendable {
 
     public var url: URL {
         var components = URLComponents()
-        components.scheme = "smarttube"
+        components.scheme = SmartTubeURLScheme.scheme
         switch self {
         case .video(let id):
             components.host = "video"

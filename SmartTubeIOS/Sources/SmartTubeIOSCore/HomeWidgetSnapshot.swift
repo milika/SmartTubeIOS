@@ -32,7 +32,7 @@ public struct HomeWidgetSnapshot: Codable, Equatable, Sendable {
         /// What tapping the item opens: handled by the app's `onOpenURL` (SmartTubeURLScheme).
         public var watchURL: URL {
             var components = URLComponents()
-            components.scheme = "smarttube"
+            components.scheme = SmartTubeURLScheme.scheme
             components.host = "watch"
             components.queryItems = [URLQueryItem(name: "v", value: id)]
             return components.url!
@@ -49,7 +49,7 @@ public struct HomeWidgetSnapshot: Codable, Equatable, Sendable {
 }
 
 public struct HomeWidgetStore: Sendable {
-    public static let appGroup = "group.com.void.smarttube"
+    public static let appGroup = "group.dev.chesworth.FooTube"
     /// The widget's `kind`, used by the app to ask WidgetKit for a reload.
     public static let widgetKind = "SmartTubeHomeWidget"
     /// Large widget shows a 2×3 grid.

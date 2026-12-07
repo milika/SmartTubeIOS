@@ -18,7 +18,7 @@ private let shareLog = Logger(subsystem: "com.void.smarttube.app.shareextension"
 
 final class ShareViewController: UIViewController {
 
-    private static let appGroup             = "group.com.void.smarttube"
+    private static let appGroup             = "group.dev.chesworth.FooTube"
     private static let pendingKey           = "pendingVideoID"
     private static let pendingWatchLaterKey = "pendingWatchLaterVideoID"
     private static let pendingQueueKey      = "pendingQueueVideoID"
@@ -399,7 +399,7 @@ final class ShareViewController: UIViewController {
             shareLog.error("FAILED to open App Group \(Self.appGroup, privacy: .public)")
         }
 
-        guard let link = URL(string: "smarttube://video/\(videoID)") else {
+        guard let link = URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)") else {
             shareLog.error("failed to build deeplink — cancelling")
             cancel(); return
         }
@@ -490,7 +490,7 @@ final class ShareViewController: UIViewController {
                     Task { @MainActor [weak self] in self?.logEntry(message) }
                 }
                 if let id = await resolver.resolve(url: url, onProgress: progress) {
-                    guard let link = URL(string: "smarttube://video/\(id)") else { continue }
+                    guard let link = URL(string: "\(SmartTubeURLScheme.scheme)://video/\(id)") else { continue }
                     return (id, link)
                 }
             }

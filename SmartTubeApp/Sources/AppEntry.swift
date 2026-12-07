@@ -1,5 +1,3 @@
-import FirebaseCore
-import FirebaseCrashlytics
 import SmartTubeIOS
 import SmartTubeIOSCore
 import SwiftUI
@@ -15,9 +13,7 @@ struct AppEntry: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     #endif
 
-    // Declared without default values so that init() can call FirebaseApp.configure()
-    // before any of these objects are instantiated. @State default values are evaluated
-    // before init() runs, which would trigger Firebase before it is configured.
+    // Initialized explicitly so every dependency shares the same SettingsStore and API.
     @State private var api: InnerTubeAPI
     @State private var authService: AuthService
     @State private var browseViewModel: BrowseViewModel
@@ -45,25 +41,14 @@ struct AppEntry: App {
     }
     #endif
 
-    private static let appGroup = "group.com.void.smarttube"
+    private static let appGroup = "group.dev.chesworth.FooTube"
     private static let pendingKey = "pendingVideoID"
     private static let pendingWatchLaterKey = "pendingWatchLaterVideoID"
     private static let pendingQueueKey = "pendingQueueVideoID"
     private static let pendingRSSFeedKey = "pendingRSSFeedURL"
 
     init() {
-        // #92: read the setting before configuring Firebase (and before constructing
-        // anything below that might log through CrashlyticsLogger) so that when
-        // analytics are disabled, FirebaseApp.configure() is never called at all —
-        // no network calls at startup, fixing the delay some users saw when analytics
-        // domains are DNS-blocked. CrashlyticsLogger.isEnabled must be set first so its
-        // methods know to skip Crashlytics.crashlytics() instead of hitting the fatal
-        // "default app not configured" error.
         let settingsStore = SettingsStore()
-        CrashlyticsLogger.isEnabled = !settingsStore.settings.disableAnalytics
-        if CrashlyticsLogger.isEnabled {
-            FirebaseApp.configure()
-        }
         let poTokenProvider: (any PoTokenProvider)? = {
             if let url = settingsStore.settings.poTokenServiceURL {
                 return ServerPoTokenProvider(serviceURL: url)
@@ -353,7 +338,7 @@ struct AppEntry: App {
 
     @MainActor
     private func handleOpenURL(_ url: URL) {
-        // smarttube://video/ID and smarttube://watch?v=ID come from the Share Extension, the
+        // footube://video/ID and footube://watch?v=ID come from the Share Extension, the
         // widget and hand-built links (#84); the other routes from App Intents and Spotlight.
         // See SmartTubeRoute for the full list.
         guard let route = SmartTubeRoute(url: url) else { return }
@@ -534,7 +519,7 @@ struct AppEntry: App {
 
     /// Handles `--uitesting-deeplink-video=<id>` launch argument.
     ///
-    /// Simulates `OpenYouTubeVideoIntent.perform()` firing `smarttube://video/<id>`
+    /// Simulates `OpenYouTubeVideoIntent.perform()` firing `footube://video/<id>`
     /// by re-opening the URL through `UIApplication.shared.open(_:)`. This goes through
     /// the registered `onOpenURL` handler, which fires after the view hierarchy is
     /// fully set up — avoiding the timing issue of setting `deepLinkedVideo` directly
@@ -545,7 +530,9 @@ struct AppEntry: App {
         let args = ProcessInfo.processInfo.arguments
         guard let arg = args.first(where: { $0.hasPrefix("--uitesting-deeplink-video=") }) else { return }
         let videoID = String(arg.dropFirst("--uitesting-deeplink-video=".count))
-        guard !videoID.isEmpty, let deepLink = URL(string: "smarttube://video/\(videoID)") else { return }
+        guard !videoID.isEmpty, let deepLink = URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)") else {
+            return
+        }
         deepLinkLaunchArgConsumed = true
         #if os(iOS)
         Task { @MainActor in

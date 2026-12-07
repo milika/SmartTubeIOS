@@ -9,7 +9,7 @@ import UIKit
 import MediaPlayer
 #endif
 
-private let playerLog = CrashlyticsLogger(category: "Player")
+private let playerLog = AppLogger(category: "Player")
 
 // MARK: - PlaybackViewModel
 //
@@ -129,16 +129,15 @@ public final class PlaybackViewModel {
     public internal(set) var chapters: [Chapter] = []
     public internal(set) var hasPrevious: Bool = false
     public internal(set) var hasNext: Bool = false
-    /// The last stream URL handed to AVPlayer (primary or fallback). Stamped onto
-    /// Crashlytics non-fatal reports so the exact URL that failed is visible.
+    /// The last stream URL handed to AVPlayer (primary or fallback). Included in
+    /// local error logs so the exact URL that failed is visible.
     var lastAttemptedStreamURL: URL?
     public var error: Error? {
         didSet {
             guard let error else { return }
             let nsError = error as NSError
             // Transient connectivity errors are expected in poor-network conditions and are
-            // not actionable via Crashlytics. Logging them caused a spike in non-fatal events
-            // in v2.0 — skip them.
+            // not actionable, so keep them out of local error logs.
             //   -1    = unknown (generic network failure, same signal as below)
             //   -999  = request cancelled (AVPlayer or URLSession cancelled in-flight
             //           request — user navigated away or a superseded task was cancelled)
@@ -152,18 +151,17 @@ public final class PlaybackViewModel {
             }
             // APIError.unavailable means YouTube's server returned a known-unplayable status
             // (bot-detection, rate-limit, private/members-only, region block, cipher-protected
-            // URLs). These are never app bugs — log at notice level but don't inflate the
-            // Crashlytics non-fatal list. Pattern-match directly on the type rather than
-            // relying on NSError.code (which shifts when enum cases are reordered).
-            // APIError.ipBlocked is handled with a dedicated non-fatal in the loading path
-            // (vpn_ip_block=true) — skip double-logging here.
+            // URLs). These are never app bugs — keep them out of local error logs.
+            // Pattern-match directly on the type rather than relying on NSError.code (which
+            // shifts when enum cases are reordered).
+            // APIError.ipBlocked is handled separately in the loading path — skip double-logging here.
             if let apiError = error as? APIError {
                 if case .unavailable = apiError { return }
                 if case .ipBlocked = apiError { return }
             }
-            playerLog.recordNonFatal(
+            playerLog.logError(
                 error,
-                userInfo: [
+                context: [
                     "video_id": currentVideo?.id ?? "unknown",
                     "video_title": currentVideo?.title ?? "unknown",
                     "stream_url": lastAttemptedStreamURL?.absoluteString ?? "none",
@@ -173,7 +171,6 @@ public final class PlaybackViewModel {
                     "retry_attempts": "\(retryAttempts)",
                     "current_time": "\(Int(currentTime))s",
                 ])
-            CrashlyticsLogger.sendAutoPlaybackDiagnostic()
         }
     }
     public var controlsVisible: Bool = false
@@ -259,7 +256,7 @@ public final class PlaybackViewModel {
     /// Counts exhaustive retry cycles (0 = no retry yet). Set by exhaustiveRetry(video:originalError:).
     var retryAttempts: Int = 0
     /// The stream type that produced the current AVPlayerItem, set by each successful load path.
-    /// Used by the slow-load Crashlytics event to identify which fallback path was used.
+    /// Included in slow-load local error logs to identify which fallback path was used.
     var lastSuccessfulStreamType: String = "unknown"
     /// Elapsed ms from `load()` to the first `readyToPlay` (low-quality fast-start frame). 0 = not yet measured.
     var timeToPlayMs: Int = 0
@@ -595,8 +592,7 @@ extension PlaybackViewModel: QualityEventHandler {
 
     /// Fires once per `load()` cycle when `isPlaying` transitions to `true`.
     /// Compares `currentVideo.id` against `intendedVideoId` set at `load()` time.
-    /// On mismatch: records a `SmartTube.WrongVideo` non-fatal to Crashlytics and
-    /// shows the user a toast so they know a report was filed automatically.
+    /// On mismatch: logs a local `SmartTube.WrongVideo` error and shows the user a toast.
     private func checkWrongVideoOnFirstPlay() {
         guard pendingWrongVideoCheck else { return }
         pendingWrongVideoCheck = false
@@ -605,13 +601,13 @@ extension PlaybackViewModel: QualityEventHandler {
             active.id != intended
         else { return }
         playerLog.error("[WrongVideo] MISMATCH at readyToPlay — intended=\(intended) active=\(active.id)")
-        CrashlyticsLogger.sendWrongVideoReport(
+        AppLogger.logWrongVideo(
             intendedId: intended,
             intendedTitle: intendedVideoTitle ?? intended,
             activeId: active.id,
             activeTitle: active.title
         )
-        toastMessage = "⚠️ Wrong video loaded — report sent"
+        toastMessage = "⚠️ Wrong video loaded — error logged"
     }
 }
 

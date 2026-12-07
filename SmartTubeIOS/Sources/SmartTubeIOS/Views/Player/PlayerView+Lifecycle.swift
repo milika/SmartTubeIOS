@@ -8,7 +8,7 @@ import os
 import UIKit
 #endif
 
-private let swipeLog = CrashlyticsLogger(category: "Player")
+private let swipeLog = AppLogger(category: "Player")
 
 // MARK: - PlayerView Lifecycle
 extension PlayerView {
@@ -298,7 +298,7 @@ extension PlayerView {
                                 channelTitle: "",
                                 thumbnailURL: card.thumbnailURL
                             )
-                            CrashlyticsLogger.setIntendedVideo(id: videoId, title: card.title)
+                            AppLogger.logIntendedVideo(id: videoId, title: card.title)
                             vm.load(video: video)
                         }
                     )
@@ -877,12 +877,12 @@ extension PlayerView {
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("OK")))
         }
         #endif
-        // Intercept smarttube://seek/<seconds> links emitted by timestamp spans in
+        // Intercept footube://seek/<seconds> links emitted by timestamp spans in
         // descriptions and comments, and forward them to the player seek function.
         .environment(
             \.openURL,
             OpenURLAction { url in
-                if url.scheme == "smarttube", url.host == "seek",
+                if url.scheme == SmartTubeURLScheme.scheme, url.host == "seek",
                     let seconds = TimeInterval(url.lastPathComponent)
                 {
                     vm.seek(to: seconds)

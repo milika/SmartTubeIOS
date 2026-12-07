@@ -207,4 +207,16 @@ struct AppSettingsMigrationTests {
         #expect(settings.sponsorBlockEnabled == defaults.sponsorBlockEnabled)
         #expect(settings.settingsVersion == 0, "Empty JSON should yield settingsVersion=0 (migration sentinel)")
     }
+
+    @Test("Legacy analytics flag is ignored without resetting other settings")
+    func legacyAnalyticsFlagIsIgnored() throws {
+        let json = Data(#"{"disableAnalytics":true,"playbackSpeed":1.5}"#.utf8)
+
+        let settings = try JSONDecoder().decode(AppSettings.self, from: json)
+
+        #expect(settings.playbackSpeed == 1.5)
+        let encoded = try JSONEncoder().encode(settings)
+        let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(object["disableAnalytics"] == nil)
+    }
 }

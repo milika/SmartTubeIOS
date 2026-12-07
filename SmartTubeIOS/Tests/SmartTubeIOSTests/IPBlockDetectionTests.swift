@@ -96,7 +96,7 @@ struct IPBlockDetectionTests {
         }
     }
 
-    @Test("NW-7: NSURLError -999 (request cancelled) is suppressed from Crashlytics")
+    @Test("NW-7: NSURLError -999 (request cancelled) is suppressed from local error logging")
     func nsURLError999IsSuppressed() {
         // Mirrors the transient-suppression check in PlaybackViewModel.error.didSet.
         // -999 = URLError.cancelled — fires when AVPlayer or URLSession cancels an
@@ -117,8 +117,8 @@ struct IPBlockDetectionTests {
             "NSURLError -999 must be suppressed (NW-7-FIX)")
     }
 
-    @Test("NW-7: non-transient NSURLError is still recorded")
-    func nonTransientNSURLErrorIsRecorded() {
+    @Test("NW-7: non-transient NSURLError is still logged")
+    func nonTransientNSURLErrorIsLogged() {
         func shouldRecord(_ error: Error) -> Bool {
             let nsError = error as NSError
             let transientCodes = [-1, -999, -1001, -1005, -1009, -1202]
@@ -127,19 +127,19 @@ struct IPBlockDetectionTests {
             }
             return true
         }
-        // -1200 = SSL handshake failed — a real error that should be recorded
+        // -1200 = SSL handshake failed — a real error that should be logged
         let sslError = NSError(
             domain: NSURLErrorDomain, code: -1200,
             userInfo: [NSLocalizedDescriptionKey: "SSL handshake failed"])
         #expect(
             shouldRecord(sslError),
-            "NSURLError -1200 is not transient and must still be recorded")
+            "NSURLError -1200 is not transient and must still be logged")
     }
 
     // MARK: - NW-6-FIX: Suppression and retry behaviour
 
-    @Test("NW-6: ipBlocked error is suppressed from Crashlytics non-fatal recording")
-    func ipBlockedSuppressesCrashlyticsRecording() {
+    @Test("NW-6: ipBlocked error is suppressed from local error logging")
+    func ipBlockedSuppressesLocalErrorLogging() {
         // Mirrors the transient-suppression check in PlaybackViewModel.error.didSet.
         func shouldRecord(_ error: Error) -> Bool {
             if let apiError = error as? APIError {

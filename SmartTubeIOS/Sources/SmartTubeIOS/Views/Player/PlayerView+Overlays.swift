@@ -6,7 +6,7 @@ import os
 import UIKit
 #endif
 
-private let menuLog = CrashlyticsLogger(category: "PlayerMenu")
+private let menuLog = AppLogger(category: "PlayerMenu")
 
 // Measures the natural height of moreMenuItems so the sheet hugs its content
 // instead of always expanding to moreMenuMaxHeight.
@@ -302,12 +302,12 @@ extension PlayerView {
             else { continue }
             attributed[attrRange].link = url
         }
-        // Timestamp linkification: add smarttube://seek/<seconds> links for MM:SS / HH:MM:SS spans.
+        // Timestamp linkification: add footube://seek/<seconds> links for MM:SS / HH:MM:SS spans.
         // Only applied where NSDataDetector has not already set a link (URLs take precedence).
         for (range, seconds) in findTimestamps(in: string) {
             guard let attrRange = Range(range, in: attributed) else { continue }
             if attributed[attrRange].link == nil {
-                attributed[attrRange].link = URL(string: "smarttube://seek/\(Int(seconds))")
+                attributed[attrRange].link = URL(string: "\(SmartTubeURLScheme.scheme)://seek/\(Int(seconds))")
             }
         }
         return attributed

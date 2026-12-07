@@ -6,7 +6,7 @@ import os
 import MediaPlayer
 #endif
 
-private let playerLog = CrashlyticsLogger(category: "Player")
+private let playerLog = AppLogger(category: "Player")
 
 // MARK: - AVPlayer Observers
 
@@ -79,9 +79,9 @@ extension PlaybackViewModel {
                                 "player.rate→0 while isPlaying=true at t=\(t)s (stall #\(self.stallCount))"
                         ]
                     )
-                    playerLog.recordNonFatal(
+                    playerLog.logError(
                         stallError,
-                        userInfo: [
+                        context: [
                             "video_id": self.currentVideo?.id ?? "unknown",
                             "stall_at_time": String(t),
                             "stall_count": String(self.stallCount),

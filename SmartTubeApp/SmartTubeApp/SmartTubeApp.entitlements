@@ -8,9 +8,9 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.void.smarttube</string>
+		<string>group.dev.chesworth.FooTube</string>
 	</array>
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
-	<string>$(TeamIdentifierPrefix)com.void.smarttube</string>
+	<string>$(TeamIdentifierPrefix)dev.chesworth.FooTube</string>
 </dict>
 </plist>

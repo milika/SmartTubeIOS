@@ -36,8 +36,7 @@ struct StatsForNerdsOverlay: View {
             row("Cache", snapshot.cacheStatus.isEmpty ? "—" : snapshot.cacheStatus)
             smallRow("Stream URL", snapshot.streamURL.isEmpty ? "—" : snapshot.streamURL)
             Divider().background(.white.opacity(0.2)).padding(.vertical, 2)
-            row("Report ID", snapshot.reportID)
-            Text("Two-finger tap to dismiss  ·  Quote Report ID when sending diagnostics")
+            Text("Two-finger tap to dismiss")
                 .foregroundStyle(.white.opacity(0.4))
                 .font(.system(.caption2, design: .monospaced))
                 .padding(.top, 4)
@@ -151,7 +150,7 @@ struct CommentRowView: View {
         var attributed = AttributedString(text)
         for (range, seconds) in findTimestamps(in: text) {
             guard let attrRange = Range(range, in: attributed) else { continue }
-            attributed[attrRange].link = URL(string: "smarttube://seek/\(Int(seconds))")
+            attributed[attrRange].link = URL(string: "\(SmartTubeURLScheme.scheme)://seek/\(Int(seconds))")
         }
         return attributed
     }

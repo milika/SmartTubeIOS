@@ -1,7 +1,7 @@
 // content.js — SmartTube Safari Extension
 //
 // Detects YouTube watch/shorts URLs and sends the video ID to the background
-// service worker, which navigates the tab to smarttube://video/<id> via
+// service worker, which navigates the tab to footube://video/<id> via
 // browser.tabs.update. Direct window.location navigation of custom URL schemes
 // is blocked by Safari without a user gesture, so we delegate to the background.
 //

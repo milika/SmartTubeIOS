@@ -14,7 +14,7 @@ import SmartTubeIOSCore
 ///   - "Play in SmartTube"
 ///
 /// The intent extracts the video ID using ``YouTubeLinkHandler`` and fires the
-/// existing `smarttube://video/<id>` deep link, which ``AppEntry.handleOpenURL``
+/// existing `footube://video/<id>` deep link, which ``AppEntry.handleOpenURL``
 /// already handles — no new playback wiring required.
 struct OpenYouTubeVideoIntent: AppIntent {
     static let title: LocalizedStringResource = "Open YouTube Video in SmartTube"
@@ -31,7 +31,7 @@ struct OpenYouTubeVideoIntent: AppIntent {
         guard let videoID = YouTubeLinkHandler.videoID(from: url) else {
             throw SmartTubeIntentError.notYouTubeURL
         }
-        guard let deepLink = URL(string: "smarttube://video/\(videoID)") else {
+        guard let deepLink = URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)") else {
             throw SmartTubeIntentError.invalidURL
         }
         await UIApplication.shared.open(deepLink)
@@ -41,7 +41,7 @@ struct OpenYouTubeVideoIntent: AppIntent {
 
 // MARK: - Opening the app at a route
 
-/// Intents that open the app hand it a `smarttube://` route, so AppEntry.handleOpenURL is
+/// Intents that open the app hand it a `footube://` route, so AppEntry.handleOpenURL is
 /// the single place that turns requests into navigation (same as the Share Extension).
 @MainActor
 private func open(_ route: SmartTubeRoute) async {

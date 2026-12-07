@@ -189,7 +189,7 @@ extension ShortsPlayerView {
 
     func loadVideo(at index: Int) {
         let video = videos[index]
-        CrashlyticsLogger.setIntendedVideo(id: video.id, title: video.title)
+        AppLogger.logIntendedVideo(id: video.id, title: video.title)
         #if os(iOS)
         vm.updateSettings(store.settings)
         vm.loadShort(video: video)
@@ -243,7 +243,7 @@ extension ShortsPlayerView {
         }
     }
 
-    /// Logs a Shorts embed load failure via Crashlytics — mirrors the stall-logging
+    /// Logs a Shorts embed load failure locally — mirrors the stall-logging
     /// pattern at PlaybackViewModel+Loading.swift:938 (bug #193), giving visibility
     /// into real-world embed failure rates per the design spec's Error Handling
     /// section.
@@ -261,9 +261,9 @@ extension ShortsPlayerView {
             code: 0,
             userInfo: [NSLocalizedDescriptionKey: "Shorts embed load failure: \(reason) (video \(videoId))"]
         )
-        CrashlyticsLogger(category: "ShortsPlayer").recordNonFatal(
+        AppLogger(category: "ShortsPlayer").logError(
             nsError,
-            userInfo: [
+            context: [
                 "video_id": videoId,
                 "reason": reason,
             ])

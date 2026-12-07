@@ -8,7 +8,7 @@ import Testing
 // Tests the URL validation contract that `OpenYouTubeVideoIntent.perform()`
 // relies on. The intent delegates video-ID extraction to
 // `YouTubeLinkHandler.videoID(from:)` and then constructs a
-// `smarttube://video/<id>` deep link. Both steps are pure value transforms
+// `footube://video/<id>` deep link. Both steps are pure value transforms
 // and are tested here independently of UIKit or AppIntents.
 //
 // These tests document the exact set of URL formats the intent accepts and the
@@ -65,7 +65,7 @@ struct SiriShortcutsIntentLogicTests {
 
     // MARK: - Deep link URL format
 
-    // The intent builds `smarttube://video/<id>` after extracting a valid ID.
+    // The intent builds `footube://video/<id>` after extracting a valid ID.
     // These tests verify that the resulting URL has the exact scheme/host/path
     // structure that `AppEntry.handleOpenURL` expects.
 
@@ -73,15 +73,15 @@ struct SiriShortcutsIntentLogicTests {
     func deepLinkURLScheme() throws {
         let url = URL(string: "https://youtu.be/dQw4w9WgXcQ")!
         let videoID = try #require(YouTubeLinkHandler.videoID(from: url))
-        let deepLink = try #require(URL(string: "smarttube://video/\(videoID)"))
-        #expect(deepLink.scheme == "smarttube")
+        let deepLink = try #require(URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)"))
+        #expect(deepLink.scheme == "footube")
     }
 
     @Test("Deep link URL built from extracted ID has correct host")
     func deepLinkURLHost() throws {
         let url = URL(string: "https://youtu.be/dQw4w9WgXcQ")!
         let videoID = try #require(YouTubeLinkHandler.videoID(from: url))
-        let deepLink = try #require(URL(string: "smarttube://video/\(videoID)"))
+        let deepLink = try #require(URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)"))
         #expect(deepLink.host == "video")
     }
 
@@ -89,7 +89,7 @@ struct SiriShortcutsIntentLogicTests {
     func deepLinkURLPath() throws {
         let url = URL(string: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")!
         let videoID = try #require(YouTubeLinkHandler.videoID(from: url))
-        let deepLink = try #require(URL(string: "smarttube://video/\(videoID)"))
+        let deepLink = try #require(URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)"))
         let pathID = deepLink.pathComponents.filter { $0 != "/" }.first
         #expect(pathID == videoID)
     }
@@ -99,14 +99,14 @@ struct SiriShortcutsIntentLogicTests {
         let inputURL = URL(string: "https://youtu.be/dQw4w9WgXcQ")!
         let videoID = try #require(YouTubeLinkHandler.videoID(from: inputURL))
 
-        let deepLink = try #require(URL(string: "smarttube://video/\(videoID)"))
+        let deepLink = try #require(URL(string: "\(SmartTubeURLScheme.scheme)://video/\(videoID)"))
 
         // Simulate AppEntry.handleOpenURL extraction
         let scheme = deepLink.scheme?.lowercased() ?? ""
         let host = deepLink.host?.lowercased() ?? ""
         let pathID = deepLink.pathComponents.filter { $0 != "/" }.first ?? ""
 
-        #expect(scheme == "smarttube")
+        #expect(scheme == "footube")
         #expect(host == "video")
         #expect(pathID == "dQw4w9WgXcQ")
     }

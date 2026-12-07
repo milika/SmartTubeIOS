@@ -6,7 +6,7 @@ import WidgetKit
 // MARK: - HomeFeedWidget (task #353)
 //
 // Home Screen widget showing thumbnails from the app's Home page. Tapping a video opens
-// smarttube://watch?v=ID, which the app plays (AppEntry.handleOpenURL).
+// footube://watch?v=ID, which the app plays (AppEntry.handleOpenURL).
 //
 // The widget only reads the snapshot the app writes into the App Group container
 // (HomeWidgetSnapshot.swift / HomeWidgetPublisher.swift); it never calls YouTube.

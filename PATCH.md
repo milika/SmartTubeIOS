@@ -116,3 +116,29 @@ Use no replacement telemetry service. Preserve useful on-device diagnostics thro
 ## Done means
 
 No Firebase SDK products, plist build inputs, Crashlytics script phases, remote diagnostic submission, analytics preference, or crash-data privacy declaration remain; iOS/Catalyst and tvOS build without GoogleService configuration; settings migration and local OSLog diagnostics are preserved; and no unrelated playback behavior changes are included.
+
+## Implementation outcome (2026-11-26)
+
+### Execution notes and additional cleanup
+
+- The Xcode UI was opened for the project edits, but its Build Phases popup did not respond to background or approved foreground automation. The project was instead modified through the structured `Xcodeproj` 1.28.1 API installed under `.build`; `project.pbxproj` was not manually text-edited. The resulting diff contained exactly the intended 67 deletions and no unrelated project changes.
+- Dependency resolution deleted both `Package.resolved` files because no remote packages remain. Resolution now reports only the local `SmartTubeIOS` package; there are no empty lockfiles to inspect.
+- Removed the remaining `-FIRDebugEnabled` launch argument from `SmartTubeApp/SmartTubeApp.xcodeproj/xcshareddata/xcschemes/SmartTube.xcscheme`.
+- Removed the obsolete `!**/GoogleService-Info.plist.example` exception from `.gitignore` after deleting the template, so all legacy GoogleService files remain ignored.
+- Removed the stale Settings restart-note reference in `SmartTubeIOS/Sources/SmartTubeIOS/SmartTubeApp.swift`.
+- Formatter-only changes outside the Firebase removal were reverted from `AppEntry.swift`, `Smart_TubeApp.swift`, and `AppSettings.swift`; only the intended edits remain in those files.
+
+### Validation completed
+
+- Direct `xcodebuild` iOS/Catalyst build passed with no `GoogleService-Info.plist` and no Firebase package fetches.
+- The named Apple TV destination was unavailable, so the tvOS scheme was built successfully with `generic/platform=tvOS Simulator` instead.
+- Active source, scheme, and project configuration searches found no Firebase imports/initialization, Crashlytics logger/API use, GoogleService references, or Firebase debug launch arguments.
+- The final app was installed and launched on the Orca iPhone 17 simulator. Home appeared, Settings → About showed only Version, GitHub, and Reset All Settings, and simulator logs contained no Firebase/Crashlytics messages.
+- Secret scanning, documentation-link checking, `git diff --check`, localization JSON parsing, privacy-manifest plist validation, and scheme XML validation with `xmllint` passed.
+
+### Checks not completed
+
+- `just ci` and SwiftLint did not run because `just` and `swiftlint` are not installed. Available underlying build, formatter, and script checks were used where practical.
+- The new `AppSettingsMigrationTests` case was added but not executed. SwiftPM stops first at the documented pre-existing native-macOS `TOSPlayerView` `onWindowReady` and `NSImage.pngData()` errors; the `SmartTubeIOS` Xcode scheme also has no test action.
+- `just test-smoke` could not run because the SmartTube scheme has no associated test plan named `Smoke`.
+- Stats for Nerds was checked statically for Report ID removal but was not exercised during live playback.

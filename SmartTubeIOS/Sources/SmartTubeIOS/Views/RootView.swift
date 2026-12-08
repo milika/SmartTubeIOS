@@ -306,6 +306,12 @@ struct MainTabView: View {
                     "[RootView] TOS onFallback for videoId=\(video.id) — AVPlayer disabled, not routing away. User must close + re-tap to retry."
                 )
             }
+            #if os(iOS)
+            // The cover is a UIKit full-screen modal: RootView's accessory is withdrawn while it
+            // is up, so the player must register its own or the TV falls back to mirroring.
+            // Kept on a background layer so the modifier never wraps the player's own layout.
+            .background { Color.clear.externalDisplaySceneAccessory() }
+            #endif
         }
         .onChange(of: browseVM.deepLinkedVideo) { _, video in
             guard let video else { return }

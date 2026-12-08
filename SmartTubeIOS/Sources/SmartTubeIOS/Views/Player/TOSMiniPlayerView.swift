@@ -29,7 +29,7 @@ struct TOSMiniPlayerView: View {
                 }
             } label: {
                 let isPlaying = tosState.vm?.playerState == .playing || tosState.vm?.playerState == .buffering
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                Image(systemName: isPlaying ? AppSymbol.pauseFill : AppSymbol.playFill)
                     .font(.title3)
                     .foregroundStyle(.primary)
                     .frame(width: 52, height: 62)
@@ -46,10 +46,13 @@ struct TOSMiniPlayerView: View {
                         // the full-screen player, so the embedded YouTube <video> stays
                         // attached to the window (visibilityState remains 'visible') and
                         // playback continues. See TOSMiniPlayerLayerView below.
-                        TOSMiniPlayerLayerView(webView: webView)
-                            .frame(width: 46, height: 46)
-                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                            .accessibilityHidden(true)
+                        TOSMiniPlayerLayerView(
+                            webView: webView,
+                            externalContainer: ExternalDisplayController.shared.container
+                        )
+                        .frame(width: 46, height: 46)
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .accessibilityHidden(true)
                     } else if let thumb = tosState.currentVideo?.thumbnailURL {
                         AsyncImage(url: thumb) { phase in
                             switch phase {
@@ -112,18 +115,21 @@ struct TOSMiniPlayerView: View {
 /// while minimized. Mirrors MiniPlayerLayerView's transplant pattern for AVPlayer.
 private struct TOSMiniPlayerLayerView: UIViewRepresentable {
     let webView: WKWebView
+    /// See YouTubeWebPlayerView.externalContainer — the TV keeps the webView while connected.
+    let externalContainer: UIView?
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
         container.backgroundColor = .black
         container.clipsToBounds = true
-        attach(to: container)
+        attach(to: externalContainer ?? container)
         return container
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
-        if webView.superview !== uiView {
-            attach(to: uiView)
+        let target = externalContainer ?? uiView
+        if webView.superview !== target {
+            attach(to: target)
         }
     }
 

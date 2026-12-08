@@ -496,7 +496,7 @@ extension PlayerControlsOverlay {
     }
 
     var playPauseIcon: some View {
-        Image(systemName: vm.videoEnded ? "arrow.counterclockwise" : (vm.isPlaying ? "pause.fill" : "play.fill"))
+        Image(systemName: vm.videoEnded ? "arrow.counterclockwise" : (vm.isPlaying ? AppSymbol.pauseFill : AppSymbol.playFill))
             .renderingMode(.original)
             .font(.system(size: 42 * controlScale))
             .foregroundStyle(.white)

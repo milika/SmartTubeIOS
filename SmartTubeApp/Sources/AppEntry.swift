@@ -244,6 +244,9 @@ struct AppEntry: App {
                     #endif
             } else {
                 RootView()
+                    #if os(iOS)
+                    .externalDisplaySceneAccessory()
+                    #endif
                     .environment(authService)
                     .environment(browseViewModel)
                     .environment(settingsStore)

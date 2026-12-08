@@ -170,4 +170,8 @@ enum AppSymbol {
     static let stackLayers = "square.stack"
     static let tvMediabox = "tv.and.mediabox"
     static let tvPlay = "play.tv"
+    static let playFill = "play.fill"
+    static let pauseFill = "pause.fill"
+    static let goBackward10 = "gobackward.10"
+    static let goForward10 = "goforward.10"
 }

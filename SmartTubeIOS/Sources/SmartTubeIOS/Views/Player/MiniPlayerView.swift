@@ -38,7 +38,7 @@ struct MiniPlayerView: View {
             Button {
                 playerState.vm.togglePlayPause()
             } label: {
-                Image(systemName: playerState.vm.isPlaying ? "pause.fill" : "play.fill")
+                Image(systemName: playerState.vm.isPlaying ? AppSymbol.pauseFill : AppSymbol.playFill)
                     .font(.system(size: 18))
                     .foregroundStyle(.primary)
                     .padding(12)

@@ -76,6 +76,7 @@ public struct BrowseView: View {
     private var content: some View {
         let isShorts = vm.currentSection.type == .shorts
         let hideShorts = settings.settings.hideShorts
+        let hideMostRelevantSection = vm.currentSection.type == .subscriptions && settings.settings.hideMostRelevantSection
         let axis: Axis.Set = isShorts ? .vertical : .horizontal
 
         // Flatten all video groups into a single ordered list, filtering hidden shorts.
@@ -84,6 +85,7 @@ public struct BrowseView: View {
         let allVideos: [Video] = vm.videoGroups
             .flatMap(\.videos)
             .filter { !hideShorts || !$0.isShort }
+            .filter { !hideMostRelevantSection || !$0.isMostRelevant }
 
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {

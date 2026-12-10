@@ -686,9 +686,13 @@ extension InnerTubeAPI {
                         continue
                     }
                     for item in items {
-                        guard let text = (item["lineItemRenderer"] as? [String: Any])?["text"] as? [String: Any],
-                            let str = extractText(text)
-                        else { continue }
+                        guard let lineItem = item["lineItemRenderer"] as? [String: Any] else { continue }
+                        let text = (lineItem["text"] as? [String: Any]).flatMap { extractText($0) }
+                        // Some tile responses encode the line item as a badge instead of text.
+                        // Its label is a plain string, which extractText does not handle.
+                        let badgeLabel = ((lineItem["badge"] as? [String: Any])?["metadataBadgeRenderer"]
+                            as? [String: Any])?["label"] as? String
+                        guard let str = text ?? badgeLabel else { continue }
                         if str.lowercased().contains("members only") { return true }
                     }
                 }

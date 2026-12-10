@@ -320,6 +320,8 @@ public struct SettingsView: View {
                 .accessibilityIdentifier("settings.perDeviceRecommendationsToggle")
             Toggle("Hide Watched Videos", isOn: $store.settings.hideWatchedVideos)
                 .accessibilityIdentifier("settings.hideWatchedVideosToggle")
+            Toggle("Hide Most Relevant section", isOn: $store.settings.hideMostRelevantSection)
+                .accessibilityIdentifier("settings.hideMostRelevantSectionToggle")
             if store.settings.hideWatchedVideos {
                 #if os(tvOS)
                 // tvOS has no Stepper.

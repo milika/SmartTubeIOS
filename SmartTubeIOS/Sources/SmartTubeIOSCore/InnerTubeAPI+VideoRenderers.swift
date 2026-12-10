@@ -239,7 +239,29 @@ extension InnerTubeAPI {
                     {
                         nextPageToken = token
                     }
-                    walk(r["contents"] as Any, depth: depth + 1)
+                    if let contents = r["contents"] as? [[String: Any]] {
+                        for section in contents {
+                            // TODO: This copies Android behavior partially for filtering 'Most Relevant' section
+                            // and also solves the issue of Subscriptions feed videos not being in correct chronological order (https://github.com/yuliskov/MediaServiceCore/blob/master/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/gen/BrowseHelper.kt#L321-L330)
+                            // There is another renderer "gridRenderer" that might come up but along with "shelfRenderer", however
+                            // it's structure is unclear to me. For now this is good enough and it should
+                            // not break existing behaviour
+                            let renderer = section["shelfRenderer"] as? [String: Any]
+                            let horizontalItems = (renderer?["content"] as? [String: Any])?["horizontalListRenderer"] as? [String: Any]
+                            let items = horizontalItems?["items"] as? [[String: Any]]
+                            let hasNonThreeTileCount = items?.count != 3 && items?.allSatisfy { $0["tileRenderer"] is [String: Any] } == true
+                            let firstVideoIndex = videos.count
+                            walk(section, depth: depth + 1)
+
+                            if hasNonThreeTileCount {
+                                for index in firstVideoIndex..<videos.count {
+                                    videos[index].isMostRelevant = true
+                                }
+                            }
+                        }
+                    } else {
+                        walk(r["contents"] as Any, depth: depth + 1)
+                    }
                     return
                 }
                 if let r = dict["shelfRenderer"] as? [String: Any] {

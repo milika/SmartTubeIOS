@@ -352,7 +352,9 @@ public struct HomeView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 let hideShorts = store.settings.hideShorts
-                let regularVideos = homeVM.homeRegularVideos
+                let regularVideos = homeVM.homeRegularVideos.filter {
+                    !store.settings.hideMostRelevantSection || !$0.isMostRelevant
+                }
                 let shortsVideos = hideShorts ? [] : homeVM.homeShortsVideos
                 // ShortsRowSection is placed OUTSIDE the ScrollView so it stays
                 // pinned at the top while the video grid scrolls beneath it.
@@ -409,6 +411,7 @@ public struct HomeView: View {
 
     private var feedContent: some View {
         let hideShorts = store.settings.hideShorts
+        let hideMostRelevantSection = selectedSection.type == .subscriptions && store.settings.hideMostRelevantSection
         let hideLiveShorts = store.settings.hideLiveShorts
         let hideVideoPremieres = store.settings.hideVideoPremieres
         let isShorts = selectedSection.type == .shorts
@@ -442,6 +445,7 @@ public struct HomeView: View {
             var copy = g
             var videos = g.videos
             if applyHideShorts { videos = videos.filter { !$0.isShort } }
+            if hideMostRelevantSection { videos = videos.filter { !$0.isMostRelevant } }
             if hideLiveShorts { videos = videos.filter { !($0.isLive && $0.isShort) } }
             if hideVideoPremieres { videos = videos.filter { !$0.isUpcoming } }
             if applyHideWatched { videos = videos.filter { !$0.isWatched(threshold: hideWatchedThreshold) } }
@@ -458,6 +462,7 @@ public struct HomeView: View {
         let gridVideos = sectionVM.videoGroups.filter { $0.layout != .row }
             .flatMap(\.videos)
             .filter { !applyHideShorts || !$0.isShort }
+            .filter { !hideMostRelevantSection || !$0.isMostRelevant }
             .filter { !hideLiveShorts || !($0.isLive && $0.isShort) }
             .filter { !hideVideoPremieres || !$0.isUpcoming }
             .filter { !applyHideWatched || !$0.isWatched(threshold: hideWatchedThreshold) }

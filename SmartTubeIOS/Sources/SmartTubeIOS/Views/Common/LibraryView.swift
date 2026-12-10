@@ -143,8 +143,10 @@ public struct LibraryView: View {
                     emptyLibraryView
                 } else {
                     let applyHideShorts = store.settings.hideShorts && selectedSection != .history
+                    let hideMostRelevantSection = selectedSection == .subscriptions && store.settings.hideMostRelevantSection
                     let videos = browseVM.videoGroups.flatMap { $0.videos }
                         .filter { !applyHideShorts || !$0.isShort }
+                        .filter { !hideMostRelevantSection || !$0.isMostRelevant }
                     ScrollView {
                         // KVO reader — always present; writes to ScrollOffsetStore
                         // without triggering SwiftUI re-renders on every scroll tick.

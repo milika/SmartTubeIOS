@@ -31,7 +31,8 @@ struct MembersOnlyHomeFeedFilterTests {
         videoId: String,
         extraOverlays: [[String: Any]] = [],
         badges: [[String: Any]] = [],
-        secondaryLineText: String? = nil
+        secondaryLineText: String? = nil,
+        secondaryLineItems: [[String: Any]] = []
     ) -> [String: Any] {
         var overlays: [[String: Any]] = [
             // Standard time status overlay (always present)
@@ -50,6 +51,11 @@ struct MembersOnlyHomeFeedFilterTests {
         ]
         if let text = secondaryLineText {
             secondaryItems.append(["lineItemRenderer": ["text": ["simpleText": text]]])
+        }
+        if !secondaryLineItems.isEmpty {
+            for lineItemRenderer in secondaryLineItems {
+                secondaryItems.append(["lineItemRenderer": lineItemRenderer])
+            }
         }
 
         var metadataDict: [String: Any] = [
@@ -222,6 +228,67 @@ struct MembersOnlyHomeFeedFilterTests {
         #expect(
             !group.videos.contains(where: { $0.id == "membersVideo6" }),
             "Signal 3: lowercased 'members only' text must drop the tile")
+    }
+
+    @Test("Signal 3: 'Members only' text in secondary metadata line badge item drops the tile")
+    func membersOnlyLineBadgeItemTextDropsTile() async throws {
+        let tile = makeTileRendererDict(
+            videoId: "membersVideo7",
+            secondaryLineText: "random text",
+            secondaryLineItems: [
+                [
+                    "badge": [
+                        "metadataBadgeRenderer": [
+                            "style": "BADGE_STYLE_TYPE_PROMOTED",
+                            "label": "YouTube featured",
+                            "trackingParams": "CCAQpKcPGAUiEwj9rrjw48iYAxWoBWMBHeh9Gvw="
+                        ]
+                    ]
+                ],
+                [
+                    "badge": [
+                        "metadataBadgeRenderer": [
+                            "icon": [
+                                "iconType": "SPONSORSHIP_STAR"
+                            ],
+                            "style": "BADGE_STYLE_TYPE_MEMBERS_ONLY",
+                            "label": "Members only",
+                            "trackingParams": "CCAQpKcPGAUiEwj9rrjw48iYAxWoBWMBHeh9Gvw=",
+                            "iconSourceUrl": "https://www.youtube.com/img/sponsorships/sponsors_default_badge.png"
+                        ]
+                    ]
+                ]
+            ]
+        )
+        let response = makeBrowseResponse(tiles: [tile])
+        let group = try await api.parseVideoGroup(from: response, title: "Home")
+        #expect(
+            !group.videos.contains(where: { $0.id == "membersVideo7" }),
+            "Signal 3: 'Members only' text in secondary line must drop the tile")
+    }
+
+    @Test("Signal 3: Sponsor bagde in secondary metadata line badge item does not drop the tile")
+    func sponsorLineBadgeItemTextDoesntDropTile() async throws {
+        let tile = makeTileRendererDict(
+            videoId: "sponsorVideo8",
+            secondaryLineText: "random text",
+            secondaryLineItems: [
+                [
+                    "badge": [
+                        "metadataBadgeRenderer": [
+                            "style": "BADGE_STYLE_TYPE_PROMOTED",
+                            "label": "YouTube featured",
+                            "trackingParams": "CCAQpKcPGAUiEwj9rrjw48iYAxWoBWMBHeh9Gvw="
+                        ]
+                    ]
+                ]
+            ]
+        )
+        let response = makeBrowseResponse(tiles: [tile])
+        let group = try await api.parseVideoGroup(from: response, title: "Home")
+        #expect(
+            group.videos.contains(where: { $0.id == "sponsorVideo8" }),
+            "Sponsor line badge item does not drop tile")
     }
 
     // MARK: - Non-member badge does not drop the tile

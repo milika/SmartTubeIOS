@@ -139,6 +139,7 @@ public struct HomeView: View {
             }
         }
         .task(id: auth.accessToken) {
+            sectionVM.setSettingsProvider(store)
             await homeVM.updateAuthToken(auth.accessToken)
             await sectionVM.updateAuthToken(auth.accessToken)
         }

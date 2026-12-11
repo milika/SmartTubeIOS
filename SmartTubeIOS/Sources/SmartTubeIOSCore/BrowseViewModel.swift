@@ -43,6 +43,8 @@ public final class BrowseViewModel {
     /// Shorts fetched from FEshorts for the Recommended section.
     /// Always empty for all other sections.
     public private(set) var recommendedShortsVideos: [Video] = []
+    /// Keeps track of Most Relevant shelf videos
+    public private(set) var mostRelevantVideos: [Video] = []
     /// Timestamp of the last successful content fetch for the current section.
     /// Used to detect stale feeds after the app returns from background.
     public private(set) var loadedAt: Date? = nil
@@ -73,6 +75,7 @@ public final class BrowseViewModel {
     /// True when a non-nil auth token has been set via updateAuthToken(_:).
     /// Used to select between the authenticated YouTube endpoints and the local RSS feed path.
     private var hasAuthToken: Bool = false
+    private var settingsProvider: (any BrowseSettingsProviding)?
     private var hideObserverTasks: [Task<Void, Never>] = []
 
     public init(
@@ -290,6 +293,10 @@ public final class BrowseViewModel {
         }
     }
 
+    public func setSettingsProvider(_ settingsProvider: any BrowseSettingsProviding) {
+        self.settingsProvider = settingsProvider
+    }
+
     // MARK: - Auth
 
     /// Triggers a content reload when auth state changes.
@@ -441,9 +448,15 @@ public final class BrowseViewModel {
                 let group = try await api.fetchSubscriptions()
                 if !Task.isCancelled {
                     isAuthRequired = group.videos.isEmpty
+                    mostRelevantVideos = group.videos.filter(\.isMostRelevant)
+                    let initialLoad = group.videos.map {"id=\($0.id),isMostRelevant=\($0.isMostRelevant),isShort=\($0.isShort)"}
+                    browseLog.debug("fetchSectionBody fetchSubscriptions initialLoad=\(initialLoad)")
+                    let hideMostRelevantSection = settingsProvider?.hideMostRelevantSection ?? false
                     var deduped = group
-                    deduped.videos = deduplicated(group.videos)
-                        .sorted { ($0.publishedAt ?? .distantPast) > ($1.publishedAt ?? .distantPast) }
+                    deduped.videos = hideMostRelevantSection
+                        ? group.videos.filter { !$0.isMostRelevant }
+                        : deduplicated(group.videos)
+                    deduped.videos = deduped.videos.sorted { ($0.publishedAt ?? .distantPast) > ($1.publishedAt ?? .distantPast) }
                     videoGroups = deduped.videos.isEmpty ? [] : [deduped]
                 }
             } else {
@@ -663,15 +676,32 @@ public final class BrowseViewModel {
                 if Task.isCancelled {
                     browseLog.notice("fetchNextPage cancelled: section=\(section.title)")
                 } else {
+                    let subs = group.videos.map {"id=\($0.id),isMostRelevant=\($0.isMostRelevant),isShort=\($0.isShort)"}
                     browseLog.notice(
-                        "fetchNextPage success: section=\(section.title) newVideos=\(group.videos.count) nextToken=\(group.nextPageToken != nil)"
+                        "fetchNextPage success: section=\(section.title) newVideos=\(subs) nextToken=\(group.nextPageToken != nil)"
                     )
                     // Append new videos at the bottom without re-sorting. Re-sorting the
                     // already-rendered feed after every page reorders visible rows mid-scroll,
                     // which is jarring. The initial load (loadContent) sorts once before
                     // anything is on screen; subsequent pages are simply appended in the
                     // order the API returns them.
-                    mergeIntoFirstGroup(group)
+                    if videoGroups.isEmpty {
+                        videoGroups.append(group)
+                    } else {
+                        // Use a growing set so duplicate IDs within group.videos itself
+                        // (same video appearing twice in one page) are also caught.
+                        let firstGroupIDs = Set(videoGroups[0].videos.map(\.id))
+                        let mostRelevantIDs = Set(mostRelevantVideos.map(\.id))
+                        // When hideMostRelevantSection is enabled, allow the insertion of most relevant videos
+                        // when retrieved from pagination requests to preserver order, otherwise dedup as normal
+                        // since they might already have been fetched in the in first page load in the most relevant shelf
+                        var seenIds = (settingsProvider?.hideMostRelevantSection ?? false)
+                            ? firstGroupIDs.subtracting(mostRelevantIDs)
+                            : firstGroupIDs
+                        let newVideos = group.videos.filter { seenIds.insert($0.id).inserted }
+                        videoGroups[0].videos.append(contentsOf: newVideos)
+                        videoGroups[0].nextPageToken = group.nextPageToken
+                    }
                 }
             case .history:
                 let group = try await retryWithBackoff(label: "BrowseVM[\(section.title)]") {

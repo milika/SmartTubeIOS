@@ -175,6 +175,7 @@ extension InnerTubeAPI {
         // Diagnostic counters for unknown/skipped renderers — logged at the end.
         var rendererHits: [String: Int] = [:]
         var rendererMisses: [String: Int] = [:]
+        var shelfRendererIndex = 0
 
         // Walk the renderer tree to find videoRenderers and continuationItemRenderers.
         // Handles WEB (videoRenderer, richItemRenderer, compactVideoRenderer),
@@ -247,13 +248,18 @@ extension InnerTubeAPI {
                             // it's structure is unclear to me. For now this is good enough and it should
                             // not break existing behaviour
                             let renderer = section["shelfRenderer"] as? [String: Any]
+                            if renderer != nil {
+                                shelfRendererIndex += 1
+                            }
                             let horizontalItems = (renderer?["content"] as? [String: Any])?["horizontalListRenderer"] as? [String: Any]
                             let items = horizontalItems?["items"] as? [[String: Any]]
-                            let hasNonThreeTileCount = items?.count != 3 && items?.allSatisfy { $0["tileRenderer"] is [String: Any] } == true
+                            let isMostRelevant = shelfRendererIndex == 1
+                                && items?.count != 3
+                                && items?.allSatisfy { $0["tileRenderer"] is [String: Any] } == true
                             let firstVideoIndex = videos.count
                             walk(section, depth: depth + 1)
 
-                            if hasNonThreeTileCount {
+                            if isMostRelevant {
                                 for index in firstVideoIndex..<videos.count {
                                     videos[index].isMostRelevant = true
                                 }

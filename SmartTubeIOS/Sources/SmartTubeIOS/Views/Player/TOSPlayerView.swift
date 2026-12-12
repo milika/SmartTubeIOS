@@ -213,6 +213,11 @@ public struct TOSPlayerView: View {
             return AnyView(Color.black.ignoresSafeArea())
         }
         #endif
+        #if os(iOS)
+        let externalContainer = ExternalDisplayController.shared.container
+        #else
+        let externalContainer: NSView? = nil
+        #endif
         return AnyView(
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
@@ -232,6 +237,7 @@ public struct TOSPlayerView: View {
                     // MARK: WKWebView layer
                     YouTubeWebPlayerView(
                         webView: vm.webView,
+                        externalContainer: externalContainer,
                         onWindowReady: { [weak vm] in
                             // Defer the IFrame load until the WKWebView is actually
                             // in a visible window. The cover-present animation that
@@ -247,6 +253,13 @@ public struct TOSPlayerView: View {
                         }
                     )
                     .ignoresSafeArea()
+                    #if os(iOS)
+                    // Video is on the TV; YouTube's in-page controls are unreachable, so
+                    // give the iPad the essentials via the JS bridge.
+                    if externalContainer != nil {
+                        externalDisplayControls(vm: vm)
+                    }
+                    #endif
 
                     #if os(iOS)
                     // Keep WebKit visible for YouTube's player checks, but cover its
@@ -313,9 +326,13 @@ public struct TOSPlayerView: View {
                     // Esc fully dismisses). A small fixed padding is enough to clear the
                     // status bar — see backButton's doc comment for why `topInset` must
                     // NOT be added here too.
+                    // While the video is on an external display the WKWebView is not under the
+                    // user's finger, so YouTube's surface-tap can't re-show the controls: keep
+                    // the back row permanently visible there.
+                    let showBack = controlsVisible || externalContainer != nil
                     backButton(vm: vm)
-                        .opacity(controlsVisible ? 1 : 0)
-                        .allowsHitTesting(controlsVisible)
+                        .opacity(showBack ? 1 : 0)
+                        .allowsHitTesting(showBack)
                     #endif
 
                     // MARK: SponsorBlock skip toast (bottom-centre)
@@ -537,6 +554,44 @@ public struct TOSPlayerView: View {
     // and pushes the button ~60pt further down than intended, into the row
     // where the IFrame player's own channel-info overlay sits — which is the
     // "back button is too low and doesn't work" regression reported on-device.
+    #if os(iOS)
+    /// Shown over the (now empty) player area while the WKWebView lives on the TV.
+    private func externalDisplayControls(vm: TOSPlayerViewModel) -> some View {
+        let isPlaying = vm.playerState == .playing || vm.playerState == .buffering
+        return VStack(spacing: 28) {
+            Image(systemName: AppSymbol.tvPlay)
+                .font(.system(size: 56))
+                .foregroundStyle(.secondary)
+            Text("Playing on external display")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 56) {
+                Button {
+                    vm.seekRelative(-10)
+                } label: {
+                    Image(systemName: AppSymbol.goBackward10).font(.largeTitle)
+                }
+                .accessibilityIdentifier("tosPlayer.externalDisplay.backwardButton")
+                Button {
+                    isPlaying ? vm.pause() : vm.play()
+                } label: {
+                    Image(systemName: isPlaying ? AppSymbol.pauseFill : AppSymbol.playFill).font(.system(size: 52))
+                }
+                .accessibilityIdentifier("tosPlayer.externalDisplay.playPauseButton")
+                Button {
+                    vm.seekRelative(10)
+                } label: {
+                    Image(systemName: AppSymbol.goForward10).font(.largeTitle)
+                }
+                .accessibilityIdentifier("tosPlayer.externalDisplay.forwardButton")
+            }
+            .foregroundStyle(.white)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.ignoresSafeArea())
+    }
+    #endif
+
     private func backButton(vm: TOSPlayerViewModel) -> some View {
         VStack {
             // Tighter spacing/padding than usual (4pt gaps, 9pt circle padding) —
@@ -976,6 +1031,7 @@ public struct TOSPlayerView: View {
 #if os(macOS)
 private struct YouTubeWebPlayerView: NSViewRepresentable {
     let webView: WKWebView
+    let externalContainer: NSView?  // iOS-only feature; unused on macOS
 
     func makeNSView(context: Context) -> WKWebView {
         webView.autoresizingMask = [.width, .height]
@@ -994,6 +1050,9 @@ private struct YouTubeWebPlayerView: NSViewRepresentable {
 /// webView here if it was transplanted away and is now expanding back to full screen.
 private struct YouTubeWebPlayerView: UIViewRepresentable {
     let webView: WKWebView
+    /// `ExternalDisplayController.shared.container` — when non-nil the webView is parented
+    /// there (the TV) instead of in this representable's own container.
+    let externalContainer: UIView?
     /// Fires when the container view is added to a visible window (i.e. the
     /// cover-present animation has finished and the WKWebView is actually
     /// on-screen). TOSPlayerView passes a closure that calls
@@ -1055,7 +1114,7 @@ private struct YouTubeWebPlayerView: UIViewRepresentable {
         tosViewLog.notice("[TOSView] YouTubeWebPlayerView.makeUIView called")
         let container = UIView()
         container.backgroundColor = .black
-        attach(to: container)
+        attach(to: externalContainer ?? container)
         // No window-key notification observation here — the window is
         // already key when the WKWebView is added to it (the cover-present
         // animation runs in a key window, not a window that's about to
@@ -1070,8 +1129,9 @@ private struct YouTubeWebPlayerView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
-        if webView.superview !== uiView {
-            attach(to: uiView)
+        let target = externalContainer ?? uiView
+        if webView.superview !== target {
+            attach(to: target)
         }
         // No fire-from-here — the makeUIView async already schedules the
         // load, and updateUIView can fire before the view is actually visible

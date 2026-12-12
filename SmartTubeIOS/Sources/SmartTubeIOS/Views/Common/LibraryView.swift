@@ -143,10 +143,8 @@ public struct LibraryView: View {
                     emptyLibraryView
                 } else {
                     let applyHideShorts = store.settings.hideShorts && selectedSection != .history
-                    let hideMostRelevantSection = selectedSection == .subscriptions && store.settings.hideMostRelevantSection
                     let videos = browseVM.videoGroups.flatMap { $0.videos }
                         .filter { !applyHideShorts || !$0.isShort }
-                        .filter { !hideMostRelevantSection || !$0.isMostRelevant }
                     ScrollView {
                         // KVO reader — always present; writes to ScrollOffsetStore
                         // without triggering SwiftUI re-renders on every scroll tick.
@@ -214,6 +212,15 @@ public struct LibraryView: View {
                     type: section.browseSectionType
                 ))
         }
+        .onChange(of: store.settings.hideMostRelevantSection) { _, _ in
+            guard selectedSection == .subscriptions else { return }
+            browseVM.reload(
+                section: BrowseSection(
+                    id: selectedSection.id,
+                    title: selectedSection.rawValue,
+                    type: selectedSection.browseSectionType
+                ))
+        }
         #if os(tvOS)
         // tvOS: player is opened via navigationDestination(item: $selectedVideo).
         // Save offset when selectedVideo is set; restore when it clears.
@@ -237,6 +244,7 @@ public struct LibraryView: View {
             #endif
         }
         .onAppear {
+            browseVM.setSettingsProvider(store)
             guard selectedSection != .rss && selectedSection != .downloads else { return }
             browseVM.select(
                 section: BrowseSection(

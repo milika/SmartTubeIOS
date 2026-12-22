@@ -20,6 +20,7 @@ public struct Video: Identifiable, Hashable, Codable, Sendable {
     public var isLive: Bool
     public var isUpcoming: Bool
     public var isShort: Bool
+    public var isMostRelevant: Bool = false
     /// True only when the API response explicitly provided a portrait thumbnail
     /// (i.e. from reelItemRenderer). False for Shorts detected via other signals
     /// (ustreamerConfig, reelWatchEndpoint, etc.) whose portrait thumbnail slot
@@ -72,6 +73,7 @@ public struct Video: Identifiable, Hashable, Codable, Sendable {
         isLive: Bool = false,
         isUpcoming: Bool = false,
         isShort: Bool = false,
+        isMostRelevant: Bool = false,
         hasPortraitThumbnail: Bool = false,
         watchProgress: Double? = nil,
         playlistId: String? = nil,
@@ -95,6 +97,7 @@ public struct Video: Identifiable, Hashable, Codable, Sendable {
         self.isLive = isLive
         self.isUpcoming = isUpcoming
         self.isShort = isShort
+        self.isMostRelevant = isMostRelevant
         self.hasPortraitThumbnail = hasPortraitThumbnail
         self.watchProgress = watchProgress
         self.playlistId = playlistId

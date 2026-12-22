@@ -92,6 +92,92 @@ struct TileRendererSetVideoIdTests {
         #expect(video.setVideoId == nil)
     }
 
+    @Test("does not mark three tile shelf videos as most relevant")
+    func marksThreeTileShelfVideosAsMostRelevant() async {
+        let tiles: [[String: Any]] = (1...3).map { index in
+            [
+                "tileRenderer": [
+                    "contentType": "TILE_CONTENT_TYPE_VIDEO",
+                    "contentId": "video\(index)",
+                    "onSelectCommand": ["watchEndpoint": ["videoId": "video\(index)"]],
+                    "metadata": [
+                        "tileMetadataRenderer": ["title": ["simpleText": "Video \\(index)"]]
+                    ],
+                ] as [String: Any]
+            ]
+        }
+        let response: [String: Any] = [
+            "contents": [
+                "sectionListRenderer": [
+                    "contents": [
+                        [
+                            "shelfRenderer": [
+                                "content": [
+                                    "horizontalListRenderer": ["items": tiles]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]
+
+        let rows = await InnerTubeAPI().parseVideoGroupRowsForTesting(response)
+        let videos = rows.flatMap(\.videos)
+
+        #expect(videos.count == 3)
+        let relevanceFlags = videos.map(\.isMostRelevant)
+        #expect(relevanceFlags == [false, false, false])
+    }
+
+    @Test("ignores unknown gridRenderer content alongside a shelf")
+    func ignoresUnknownGridRendererAlongsideShelf() async {
+        let response: [String: Any] = [
+            "contents": [
+                "sectionListRenderer": [
+                    "contents": [
+                        [
+                            "shelfRenderer": [
+                                "content": [
+                                    "horizontalListRenderer": [
+                                        "items": [
+                                            [
+                                                "tileRenderer": [
+                                                    "contentType": "TILE_CONTENT_TYPE_VIDEO",
+                                                    "contentId": "shelf-video",
+                                                    "onSelectCommand": ["watchEndpoint": ["videoId": "shelf-video"]],
+                                                    "metadata": [
+                                                        "tileMetadataRenderer": ["title": ["simpleText": "Shelf video"]]
+                                                    ],
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            "gridRenderer": [
+                                "items": [
+                                    [
+                                        "unknownGridItemRenderer": [
+                                            "label": ["simpleText": "Unrecognized grid content"],
+                                            "metadata": ["kind": "placeholder"],
+                                        ]
+                                    ]
+                                ]
+                            ],
+                        ]
+                    ]
+                ]
+            ]
+        ]
+
+        let rows = await InnerTubeAPI().parseVideoGroupRowsForTesting(response)
+        let videos = rows.flatMap(\.videos)
+
+        #expect(videos.map(\.id) == ["shelf-video"])
+        #expect(videos.first?.isMostRelevant == true)
+    }
+
     @Test("falls back to a menu item's playlistEditEndpoint setVideoId")
     func extractsFromMenuPlaylistEditEndpoint() async throws {
         let tile: [String: Any] = [

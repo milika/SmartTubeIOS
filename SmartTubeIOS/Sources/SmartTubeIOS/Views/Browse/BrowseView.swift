@@ -66,6 +66,7 @@ public struct BrowseView: View {
         #endif
         .sheet(isPresented: $showSignIn) { SignInView() }
         .onAppear {
+            vm.setSettingsProvider(settings)
             if vm.videoGroups.isEmpty { vm.loadContent() }
         }
         .refreshable { vm.loadContent(refresh: true) }

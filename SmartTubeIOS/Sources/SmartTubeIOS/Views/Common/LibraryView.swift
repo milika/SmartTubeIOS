@@ -212,6 +212,15 @@ public struct LibraryView: View {
                     type: section.browseSectionType
                 ))
         }
+        .onChange(of: store.settings.hideMostRelevantSection) { _, _ in
+            guard selectedSection == .subscriptions else { return }
+            browseVM.reload(
+                section: BrowseSection(
+                    id: selectedSection.id,
+                    title: selectedSection.rawValue,
+                    type: selectedSection.browseSectionType
+                ))
+        }
         #if os(tvOS)
         // tvOS: player is opened via navigationDestination(item: $selectedVideo).
         // Save offset when selectedVideo is set; restore when it clears.
@@ -235,6 +244,7 @@ public struct LibraryView: View {
             #endif
         }
         .onAppear {
+            browseVM.setSettingsProvider(store)
             guard selectedSection != .rss && selectedSection != .downloads else { return }
             browseVM.select(
                 section: BrowseSection(

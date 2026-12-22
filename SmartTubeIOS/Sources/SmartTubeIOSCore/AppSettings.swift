@@ -52,6 +52,8 @@ public struct AppSettings: Codable {
     /// `hideWatchedThreshold`. History is deliberately never filtered by this —
     /// watched videos are the entire point of that section.
     public var hideWatchedVideos: Bool
+    /// Removes videos marked as most relevant from the Subscriptions feed.
+    public var hideMostRelevantSection: Bool
     /// 0.0...1.0 — how far into a video counts as "watched" for `hideWatchedVideos`.
     public var hideWatchedThreshold: Double
     /// #107/#143: opts the app out of iOS 26's Liquid Glass tab bar. Apple's documented
@@ -275,6 +277,7 @@ public struct AppSettings: Codable {
         compactThumbnails = false
         highResThumbnails = false
         hideWatchedVideos = false
+        hideMostRelevantSection = false
         hideWatchedThreshold = 0.9
         disableLiquidGlass = false
         disableAnalytics = false
@@ -364,6 +367,7 @@ extension AppSettings {
         case compactThumbnails
         case highResThumbnails
         case hideWatchedVideos
+        case hideMostRelevantSection
         case hideWatchedThreshold
         case disableLiquidGlass
         case disableAnalytics
@@ -417,6 +421,8 @@ extension AppSettings {
         compactThumbnails = c.safeDecode(Bool.self, forKey: .compactThumbnails, default: d.compactThumbnails)
         highResThumbnails = c.safeDecode(Bool.self, forKey: .highResThumbnails, default: d.highResThumbnails)
         hideWatchedVideos = c.safeDecode(Bool.self, forKey: .hideWatchedVideos, default: d.hideWatchedVideos)
+        hideMostRelevantSection = c.safeDecode(
+            Bool.self, forKey: .hideMostRelevantSection, default: d.hideMostRelevantSection)
         hideWatchedThreshold = c.safeDecode(
             Double.self, forKey: .hideWatchedThreshold, default: d.hideWatchedThreshold)
         disableLiquidGlass = c.safeDecode(Bool.self, forKey: .disableLiquidGlass, default: d.disableLiquidGlass)

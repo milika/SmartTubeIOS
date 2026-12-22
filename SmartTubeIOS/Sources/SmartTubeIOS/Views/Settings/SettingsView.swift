@@ -117,6 +117,12 @@ public struct SettingsView: View {
                     .clipShape(Circle())
                     Text(auth.accountName ?? "Unknown")
                 }
+                NavigationLink {
+                    ChannelSwitcherView()
+                } label: {
+                    LabeledContent("Channel", value: auth.activeChannel?.name ?? "")
+                }
+                .accessibilityIdentifier("settings.channelLink")
                 Button("Sign Out", role: .destructive) { auth.signOut() }
             } else {
                 Button("Sign in with Google") { showSignIn = true }
@@ -314,6 +320,8 @@ public struct SettingsView: View {
                 .accessibilityIdentifier("settings.perDeviceRecommendationsToggle")
             Toggle("Hide Watched Videos", isOn: $store.settings.hideWatchedVideos)
                 .accessibilityIdentifier("settings.hideWatchedVideosToggle")
+            Toggle("Hide Most Relevant section", isOn: $store.settings.hideMostRelevantSection)
+                .accessibilityIdentifier("settings.hideMostRelevantSectionToggle")
             if store.settings.hideWatchedVideos {
                 #if os(tvOS)
                 // tvOS has no Stepper.

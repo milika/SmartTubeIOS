@@ -9,6 +9,7 @@ CLAUDE.local.md
 ._*
 
 # Xcode
+build/
 *.xcuserstate
 xcuserdata/
 *.xcscmblueprint
@@ -33,6 +34,7 @@ Pods/
 !*.xcworkspace/xcshareddata/*
 !*.xcworkspace/xcshareddata/swiftpm
 !*.xcworkspace/xcshareddata/swiftpm/Package.resolved
+SmartTube.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
 
 # Fastlane
 fastlane/report.xml

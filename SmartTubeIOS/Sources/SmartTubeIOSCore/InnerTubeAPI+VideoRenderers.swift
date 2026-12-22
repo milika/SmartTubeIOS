@@ -175,6 +175,7 @@ extension InnerTubeAPI {
         // Diagnostic counters for unknown/skipped renderers — logged at the end.
         var rendererHits: [String: Int] = [:]
         var rendererMisses: [String: Int] = [:]
+        var shelfRendererIndex = 0
 
         // Walk the renderer tree to find videoRenderers and continuationItemRenderers.
         // Handles WEB (videoRenderer, richItemRenderer, compactVideoRenderer),
@@ -239,7 +240,34 @@ extension InnerTubeAPI {
                     {
                         nextPageToken = token
                     }
-                    walk(r["contents"] as Any, depth: depth + 1)
+                    if let contents = r["contents"] as? [[String: Any]] {
+                        for section in contents {
+                            // TODO: This copies Android behavior partially for filtering 'Most Relevant' section
+                            // and also solves the issue of Subscriptions feed videos not being in correct chronological order (https://github.com/yuliskov/MediaServiceCore/blob/master/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/gen/BrowseHelper.kt#L321-L330)
+                            // There is another renderer "gridRenderer" that might come up but along with "shelfRenderer", however
+                            // it's structure is unclear to me. For now this is good enough and it should
+                            // not break existing behaviour
+                            let renderer = section["shelfRenderer"] as? [String: Any]
+                            if renderer != nil {
+                                shelfRendererIndex += 1
+                            }
+                            let horizontalItems = (renderer?["content"] as? [String: Any])?["horizontalListRenderer"] as? [String: Any]
+                            let items = horizontalItems?["items"] as? [[String: Any]]
+                            let isMostRelevant = shelfRendererIndex == 1
+                                && items?.count != 3
+                                && items?.allSatisfy { $0["tileRenderer"] is [String: Any] } == true
+                            let firstVideoIndex = videos.count
+                            walk(section, depth: depth + 1)
+
+                            if isMostRelevant {
+                                for index in firstVideoIndex..<videos.count {
+                                    videos[index].isMostRelevant = true
+                                }
+                            }
+                        }
+                    } else {
+                        walk(r["contents"] as Any, depth: depth + 1)
+                    }
                     return
                 }
                 if let r = dict["shelfRenderer"] as? [String: Any] {
@@ -686,9 +714,13 @@ extension InnerTubeAPI {
                         continue
                     }
                     for item in items {
-                        guard let text = (item["lineItemRenderer"] as? [String: Any])?["text"] as? [String: Any],
-                            let str = extractText(text)
-                        else { continue }
+                        guard let lineItem = item["lineItemRenderer"] as? [String: Any] else { continue }
+                        let text = (lineItem["text"] as? [String: Any]).flatMap { extractText($0) }
+                        // Some tile responses encode the line item as a badge instead of text.
+                        // Its label is a plain string, which extractText does not handle.
+                        let badgeLabel = ((lineItem["badge"] as? [String: Any])?["metadataBadgeRenderer"]
+                            as? [String: Any])?["label"] as? String
+                        guard let str = text ?? badgeLabel else { continue }
                         if str.lowercased().contains("members only") { return true }
                     }
                 }

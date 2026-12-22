@@ -241,6 +241,7 @@ struct BrandAccountAuthServiceTests {
     @Test("should post activeChannelDidChange when switching to a different Brand Account")
     func postsChangeOnSwitch() {
         let auth = AuthService()
+        auth.resetChannels()  // init restores any pageId an earlier run left in the Keychain
         auth.applyChannels([primary, brand])
         defer { auth.resetChannels() }
 

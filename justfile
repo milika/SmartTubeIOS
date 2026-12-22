@@ -40,7 +40,7 @@ build-tvos:
     xcodebuild build -workspace {{workspace}} -scheme "Smart Tube" -destination "platform=tvOS Simulator,name={{tv_sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
 
 test-unit:
-    cd {{package}} && swift test --parallel 2>&1 | tail -30
+    cd {{package}} && swift test --no-parallel 2>&1 | tail -30
 
 # filter: `just test-unit-filter HLSManifestParserTests`
 test-unit-filter name:

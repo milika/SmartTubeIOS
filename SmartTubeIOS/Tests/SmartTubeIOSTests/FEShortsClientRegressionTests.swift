@@ -25,6 +25,7 @@ import Testing
 private final class BodyCapturingURLProtocol: URLProtocol, @unchecked Sendable {
 
     nonisolated(unsafe) static var capturedBody: Data?
+    nonisolated(unsafe) static var capturedAuthorization: String?
 
     override class func canInit(with request: URLRequest) -> Bool {
         request.httpMethod == "POST"
@@ -39,6 +40,7 @@ private final class BodyCapturingURLProtocol: URLProtocol, @unchecked Sendable {
         // request when the primary browse fails, and we must not let it overwrite
         // the FEshorts browse body we already captured.
         if BodyCapturingURLProtocol.capturedBody == nil {
+            BodyCapturingURLProtocol.capturedAuthorization = request.value(forHTTPHeaderField: "Authorization")
             if let stream = request.httpBodyStream {
                 stream.open()
                 var body = Data()
@@ -95,12 +97,11 @@ struct FEShortsClientRegressionTests {
 
     // MARK: - fetchShorts
 
-    /// Verifies that fetchShorts sends `clientName: "TVHTML5"` when authenticated.
-    ///
-    /// Before the fix, this was `"WEB"`, causing YouTube to reject the request
-    /// with HTTP 400 because the device-code OAuth token is bound to TVHTML5.
-    @Test("fetchShorts sends TVHTML5 clientName when authenticated")
-    func fetchShortsSendsTVClientWhenAuthenticated() async throws {
+    /// fetchShorts goes through WEB search since YouTube dropped `FEshorts` (2026-05).
+    /// The device-code OAuth token is bound to TVHTML5 and gets HTTP 400 with a WEB
+    /// body, so that request must not carry it.
+    @Test("fetchShorts sends no OAuth token with its WEB search")
+    func fetchShortsSearchesWithoutToken() async throws {
         BodyCapturingURLProtocol.capturedBody = nil
         let api = makeTestAPI(authToken: "fake-tv-oauth-token")
 
@@ -119,14 +120,8 @@ struct FEShortsClientRegressionTests {
         let context = json["context"] as? [String: Any]
         let clientDict = context?["client"] as? [String: Any]
 
-        #expect(
-            clientDict?["clientName"] as? String == "TVHTML5",
-            """
-            fetchShorts must use TVHTML5 client when authenticated.
-            Sending a device-code OAuth token with clientName="WEB" returns HTTP 400.
-            Found clientName=\(String(describing: clientDict?["clientName"]))
-            """
-        )
+        #expect(clientDict?["clientName"] as? String == "WEB")
+        #expect(BodyCapturingURLProtocol.capturedAuthorization == nil)
     }
 
     // MARK: - fetchShortsMore

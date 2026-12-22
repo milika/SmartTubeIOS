@@ -10,6 +10,13 @@ import Foundation
 /// pattern as `parseHLSMasterManifest` in `HLSManifestParser.swift`).
 public enum ShortsEmbedURL {
 
+    /// The app's identity towards the YouTube embedded player. YouTube requires
+    /// WebView apps to send `https://<bundle id>` as the HTTP Referer and answers
+    /// error 153 when it can't identify the client. Used as the wrapper page's
+    /// `baseURL` and as the `origin` query item, which must match it.
+    /// https://developers.google.com/youtube/terms/required-minimum-functionality
+    public static let appOrigin = URL(string: "https://com.void.smarttube.app")!
+
     /// Builds `https://www.youtube.com/embed/{videoId}?...` with the query items
     /// required for an autoplaying, muted, inline Shorts embed with YouTube's
     /// own chrome hidden (`controls=0`).
@@ -23,7 +30,7 @@ public enum ShortsEmbedURL {
             URLQueryItem(name: "rel", value: "0"),
             URLQueryItem(name: "iv_load_policy", value: "3"),
             URLQueryItem(name: "start", value: "\(Int(startTime))"),
-            URLQueryItem(name: "origin", value: "https://www.example.com"),
+            URLQueryItem(name: "origin", value: ShortsEmbedURL.appOrigin.absoluteString),
         ]
         return comps.url!
     }

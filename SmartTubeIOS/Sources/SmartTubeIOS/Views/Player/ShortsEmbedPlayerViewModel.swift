@@ -136,6 +136,11 @@ final class ShortsEmbedPlayerViewModel: NSObject {
     /// Fires the "tickstarted" Darwin notification on the first tick received after
     /// each `loadShort(video:)` call — reset to `false` on every load.
     var hasReceivedFirstTick = false
+    /// Context attached to the load-failure report, to tell apart the possible
+    /// causes of a "ready" timeout (#270).
+    private(set) var loadWasSwap = false
+    var bridgePingCount = 0
+    var webProcessTerminated = false
     /// `false` until the first `loadShort(video:)` call — gates whether `loadShort`
     /// performs the initial `loadHTMLString` (`startEmbed`) or an iframe-src swap
     /// (`swapEmbed`).
@@ -227,6 +232,7 @@ final class ShortsEmbedPlayerViewModel: NSObject {
         let navDel = ShortsNavigationDelegate()
         self.webView.navigationDelegate = navDel
         self.navigationDelegate = navDel
+        navDel.onProcessTerminated = { [weak self] in self?.webProcessTerminated = true }
     }
 
     deinit {
@@ -267,6 +273,8 @@ final class ShortsEmbedPlayerViewModel: NSObject {
         videoEnded = false
         embedFrameInfo = nil
         hasReceivedFirstTick = false
+        loadWasSwap = hasStarted
+        bridgePingCount = 0
         sponsorSegments = []
         currentToastSegment = nil
         activeSkipEnd = nil
@@ -362,7 +370,7 @@ final class ShortsEmbedPlayerViewModel: NSObject {
         let html = ShortsEmbedURL.htmlWrapper(embedURL: url)
         shortsLog.notice(
             "[\(self.logTag, privacy: .public)] [loadShort] initial load — videoId=\(videoId, privacy: .public)")
-        webView.loadHTMLString(html, baseURL: URL(string: "https://www.example.com")!)
+        webView.loadHTMLString(html, baseURL: ShortsEmbedURL.appOrigin)
     }
 
     /// Sync YouTube session cookies from HTTPCookieStorage.shared into
@@ -534,6 +542,13 @@ final class ShortsEmbedPlayerViewModel: NSObject {
 /// (Task 5) already give Task 10's UI test what it needs without porting
 /// `TOSNavigationDelegate`'s full set of diagnostic notifications.
 private final class ShortsNavigationDelegate: NSObject, WKNavigationDelegate {
+    var onProcessTerminated: (() -> Void)?
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        shortsLog.error("[nav] web content process terminated")
+        onProcessTerminated?()
+    }
+
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         shortsLog.error("[nav] provisional navigation failed: \(error)")
     }

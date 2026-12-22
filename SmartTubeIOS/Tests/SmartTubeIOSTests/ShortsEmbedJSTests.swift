@@ -25,7 +25,7 @@ struct ShortsEmbedJSTests {
         #expect(dict["rel"] == "0")
         #expect(dict["iv_load_policy"] == "3")
         #expect(dict["start"] == "5")
-        #expect(dict["origin"] == "https://www.example.com")
+        #expect(dict["origin"] == "https://com.void.smarttube.app")
     }
 
     @Test("embedURL truncates a fractional startTime to whole seconds")
@@ -48,6 +48,13 @@ struct ShortsEmbedJSTests {
         let html = ShortsEmbedJS.htmlWrapper(embedURL: url)
         #expect(html.contains("id=\"yt\""))
         #expect(html.contains(url.absoluteString))
+    }
+
+    @Test("an unrecognised error screen is not reported as 153, and sign-in checks are -2")
+    func errorOverlayClassification() {
+        let js = ShortsEmbedJS.stateDetectionJS
+        #expect(!js.contains(": 153"))
+        #expect(js.contains("/sign in|not a bot/i.test(txt) ? -2 : -1"))
     }
 }
 #endif

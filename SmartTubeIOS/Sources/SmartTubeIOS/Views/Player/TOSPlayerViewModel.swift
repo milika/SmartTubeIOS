@@ -252,7 +252,7 @@ final class TOSPlayerViewModel: NSObject {
     /// WHY THIS EXISTS — root cause of `play/pause/seekTo/setPlaybackRate` being
     /// silent no-ops: `loadEmbed()` wraps the YouTube IFrame embed in a cross-origin
     /// `<iframe id="yt" src="https://www.youtube.com/embed/...">` inside a wrapper
-    /// page loaded at `https://www.example.com`. `webView.evaluateJavaScript(_:)`
+    /// page loaded at `ShortsEmbedURL.appOrigin`. `webView.evaluateJavaScript(_:)`
     /// (no frame parameter) ALWAYS targets the wrapper's MAIN frame — Apple-documented
     /// behavior — so `document.querySelector('video')` run that way always finds
     /// nothing (`{found: false, iframes: 1}`, confirmed empirically — see `eval`'s
@@ -511,7 +511,7 @@ final class TOSPlayerViewModel: NSObject {
     /// that made `play/seekTo/setPlaybackRate` silent no-ops — see `embedFrameInfo`'s
     /// doc comment for the full story): `loadEmbed()` wraps the YouTube IFrame embed
     /// in a cross-origin `<iframe id="yt" src="https://www.youtube.com/embed/...">`
-    /// inside a wrapper page loaded at `https://www.example.com`. `webView
+    /// inside a wrapper page loaded at `ShortsEmbedURL.appOrigin`. `webView
     /// .evaluateJavaScript(_:)` with no frame parameter ALWAYS targets the wrapper's
     /// MAIN frame (Apple-documented behavior) — but the `<video>` element lives
     /// inside the iframe's own (different-origin) document, which the main frame's
@@ -728,7 +728,7 @@ final class TOSPlayerViewModel: NSObject {
             URLQueryItem(name: "rel", value: "0"),
             URLQueryItem(name: "iv_load_policy", value: "3"),
             URLQueryItem(name: "start", value: "\(Int(startTime))"),
-            URLQueryItem(name: "origin", value: "https://www.example.com"),
+            URLQueryItem(name: "origin", value: ShortsEmbedURL.appOrigin.absoluteString),
         ]
         let embedURL = comps.url!
         tosLog.notice("[loadEmbed] loading \(embedURL)")
@@ -766,7 +766,7 @@ final class TOSPlayerViewModel: NSObject {
         // header (matching a legitimate third-party embed). nil/about:blank produces
         // Sec-Fetch-Site: none which some YouTube CDN nodes reject.
         // Must not be youtube.com — that would trigger YouTube's self-embed detection.
-        webView.loadHTMLString(html, baseURL: URL(string: "https://www.example.com")!)
+        webView.loadHTMLString(html, baseURL: ShortsEmbedURL.appOrigin)
     }
 
     // MARK: - WKUserScripts

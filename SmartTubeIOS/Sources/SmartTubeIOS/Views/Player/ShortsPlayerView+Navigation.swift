@@ -266,6 +266,10 @@ extension ShortsPlayerView {
             userInfo: [
                 "video_id": videoId,
                 "reason": reason,
+                "load_was_swap": "\(vm.loadWasSwap)",
+                "bridge_pings": "\(vm.bridgePingCount)",
+                "web_process_terminated": "\(vm.webProcessTerminated)",
+                "app_state": "\(scenePhase)",
             ])
     }
 

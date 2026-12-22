@@ -3,6 +3,7 @@ import Foundation
 import CoreFoundation
 import WebKit
 import os
+import SmartTubeIOSCore
 
 private let spikeLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsSpike")
 
@@ -130,7 +131,7 @@ final class ShortsEmbedSrcSwapSpikeViewModel: NSObject {
         let url = ShortsEmbedJS.embedURL(videoId: Self.testVideoIds[0])
         let html = ShortsEmbedJS.htmlWrapper(embedURL: url)
         spikeLog.notice("[spike] loading video[0]=\(Self.testVideoIds[0], privacy: .public)")
-        webView.loadHTMLString(html, baseURL: URL(string: "https://www.example.com")!)
+        webView.loadHTMLString(html, baseURL: ShortsEmbedURL.appOrigin)
     }
 
     /// Swaps the `<iframe id="yt">`'s `src` to the next test video — the core

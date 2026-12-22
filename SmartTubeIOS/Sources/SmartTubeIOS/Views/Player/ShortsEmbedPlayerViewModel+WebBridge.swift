@@ -36,6 +36,7 @@ extension ShortsEmbedPlayerViewModel {
 
         switch type {
         case "ping":
+            bridgePingCount += 1
             shortsLog.notice(
                 "[\(self.logTag, privacy: .public)] [ytCallback] JS<->Swift bridge ping received — videoId=\(self.videoId, privacy: .public)"
             )
@@ -232,6 +233,9 @@ extension ShortsEmbedPlayerViewModel {
             let errText = (json["text"] as? String) ?? ""
             let errName: String
             switch code {
+            case -2:
+                errName = "sign-in-required"
+                playerError = .signInRequired
             case 2:
                 errName = "invalid-param"
                 playerError = .iframeError(code)

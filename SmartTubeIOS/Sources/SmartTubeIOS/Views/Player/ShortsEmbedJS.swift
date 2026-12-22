@@ -1,5 +1,6 @@
 #if !os(tvOS)
 import Foundation
+import SmartTubeIOSCore
 
 /// JS source strings and embed-URL/HTML-wrapper helpers shared by the Task 1
 /// iframe-src-swap spike (`ShortsEmbedSrcSwapSpikeViewModel`) and, from Task 4
@@ -130,7 +131,9 @@ enum ShortsEmbedJS {
                 _errorReported = true;
                 var txt = (typeof errEl === 'object' ? (errEl.textContent || '') : (node.textContent || ''));
                 var m = txt.match(/Error\\s+(\\d+)/i);
-                postMsg({type: 'error', code: m ? parseInt(m[1], 10) : 153, text: txt.trim().substring(0, 200)});
+                // -2 = sign-in / bot check, -1 = unrecognised. Never guess 153.
+                var code = m ? parseInt(m[1], 10) : (/sign in|not a bot/i.test(txt) ? -2 : -1);
+                postMsg({type: 'error', code: code, text: txt.trim().substring(0, 200)});
             }
             var _observer = new MutationObserver(function(mutations) {
                 for (var i = 0; i < mutations.length; i++) {
@@ -253,7 +256,7 @@ enum ShortsEmbedJS {
             URLQueryItem(name: "rel", value: "0"),
             URLQueryItem(name: "iv_load_policy", value: "3"),
             URLQueryItem(name: "start", value: "\(Int(startTime))"),
-            URLQueryItem(name: "origin", value: "https://www.example.com"),
+            URLQueryItem(name: "origin", value: ShortsEmbedURL.appOrigin.absoluteString),
         ]
         return comps.url!
     }

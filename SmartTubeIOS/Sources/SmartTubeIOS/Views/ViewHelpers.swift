@@ -119,24 +119,14 @@ struct DownloadAlertItem: Identifiable {
 
 // MARK: - Raised icons
 
-/// Opacity of the light along the edge of a raised icon.
-struct EdgeHighlight {
-    let top: Double
-    let middle: Double
-    let bottom: Double
-
-    static let soft = EdgeHighlight(top: 0.55, middle: 0, bottom: 0.15)
-    static let glossy = EdgeHighlight(top: 0.95, middle: 0.1, bottom: 0.6)
-}
-
 extension View {
     /// Gives an icon depth: a specular highlight along the edge of `shape` and a drop shadow.
     /// `size` is the width of the icon.
-    func raised(in shape: some InsettableShape, size: CGFloat, highlight: EdgeHighlight = .soft) -> some View {
+    func raised(in shape: some InsettableShape, size: CGFloat) -> some View {
         overlay {
             shape.strokeBorder(
                 LinearGradient(
-                    colors: [highlight.top, highlight.middle, highlight.bottom].map { Color.white.opacity($0) },
+                    colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0.15)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),

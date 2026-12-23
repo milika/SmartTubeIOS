@@ -22,11 +22,10 @@ enum SettingsPage: String {
         }
     }
 
+    /// A white symbol or logo and the color of the tile it is on.
     enum Icon {
-        /// White SF Symbol on a colored tile.
         case symbol(String, Color)
-        /// Full-color logo on a white tile.
-        case logo(BrandLogo)
+        case logo(BrandLogo, Color)
     }
 
     var icon: Icon {
@@ -34,8 +33,8 @@ enum SettingsPage: String {
         case .player: .symbol(AppSymbol.playerSettings, .red)
         case .interface: .symbol(AppSymbol.interfaceSettings, .blue)
         case .general: .symbol(AppSymbol.settings, .gray)
-        case .sponsorBlock: .logo(.sponsorBlock)
-        case .deArrow: .logo(.deArrow)
+        case .sponsorBlock: .logo(.sponsorBlock, .green)
+        case .deArrow: .logo(.deArrow, .indigo)
         case .parentalControls: .symbol(AppSymbol.lock, .orange)
         case .experimental: .symbol(AppSymbol.experimental, .purple)
         case .about: .symbol(AppSymbol.info, .gray)

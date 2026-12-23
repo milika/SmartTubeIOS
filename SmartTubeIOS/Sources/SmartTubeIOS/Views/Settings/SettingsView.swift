@@ -133,12 +133,12 @@ public struct SettingsView: View {
 
 // MARK: - SettingsIconTile
 
-/// Symbol or logo on a glossy rounded square, like an iOS 26 app icon: both the tile and
-/// the artwork on it have a specular edge and a shadow. Drawn, so it looks the same on
-/// every supported OS version.
+/// White symbol or logo on a colored rounded square, as in the system Settings app.
+/// The square is Liquid Glass where available.
 struct SettingsIconTile: View {
     let page: SettingsPage
     let size: CGFloat
+    @Environment(SettingsStore.self) private var store
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
@@ -147,51 +147,43 @@ struct SettingsIconTile: View {
     var body: some View {
         switch page.icon {
         case .symbol(let name, let color):
-            tile(color.gradient) {
-                artwork(scale: 0.54, highlight: 0.75) {
-                    Image(systemName: name)
-                        .resizable()
-                        .foregroundStyle(.white.opacity(0.88))
-                }
+            tile(color) {
+                Image(systemName: name)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(frosted)
+                    .frame(width: size * 0.54, height: size * 0.54)
             }
-        case .logo(let logo):
-            tile(LinearGradient(colors: [.white, Color(white: 0.86)], startPoint: .top, endPoint: .bottom)) {
-                // A stronger highlight would hide the thin lines of a logo.
-                artwork(scale: 0.66, highlight: 0.35) { BrandLogoView(logo: logo) }
+        case .logo(let logo, let color):
+            tile(color) {
+                logo
+                    .fill(frosted, style: FillStyle(eoFill: true))
+                    .frame(width: size * 0.6, height: size * 0.6)
             }
         }
     }
 
-    private func tile(_ background: some ShapeStyle, @ViewBuilder artwork: () -> some View) -> some View {
-        artwork()
-            .frame(width: size, height: size)
-            .background {
-                shape.fill(background)
-                // Light falling on the top half.
-                shape.fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
-            }
-            .raised(in: shape, size: size, highlight: .glossy)
+    /// Lets the tile's color through toward the bottom, like the glass layers of system icons.
+    private var frosted: LinearGradient {
+        LinearGradient(colors: [.white, .white.opacity(0.7)], startPoint: .top, endPoint: .bottom)
     }
 
-    /// Fits `content` in a square whose side is `scale` of the tile's, so every icon has
-    /// the same padding whatever its proportions. `highlight` is the opacity of its edge.
-    private func artwork(scale: CGFloat, highlight: Double, @ViewBuilder content: () -> some View) -> some View {
-        let edge = size * 0.016
-        let fitted = content()
-            .scaledToFit()
-            .frame(width: size * scale, height: size * scale)
-        return
-            fitted
-            .shadow(color: .black.opacity(0.3), radius: size * 0.03, y: size * 0.03)
-            .overlay {
-                // The part of the artwork that a copy moved down and right does not cover.
-                Color.white.opacity(highlight)
-                    .mask {
-                        fitted
-                            .overlay { fitted.offset(x: edge, y: edge).blendMode(.destinationOut) }
-                            .compositingGroup()
-                    }
-            }
+    @ViewBuilder
+    private func tile(_ color: Color, @ViewBuilder artwork: () -> some View) -> some View {
+        let content = artwork()
+            .shadow(color: .black.opacity(0.15), radius: size * 0.03, y: size * 0.02)
+            .frame(width: size, height: size)
+        // Liquid Glass needs the iOS 26 SDK (Xcode 26, Swift 6.2).
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, *), !store.settings.disableLiquidGlass {
+            // The glass is the tile itself, so nothing shows around it.
+            content.glassEffect(.regular.tint(color), in: shape)
+        } else {
+            content.background(color.gradient, in: shape).raised(in: shape, size: size)
+        }
+        #else
+        content.background(color.gradient, in: shape).raised(in: shape, size: size)
+        #endif
     }
 }
 

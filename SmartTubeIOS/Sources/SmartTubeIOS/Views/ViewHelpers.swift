@@ -160,7 +160,17 @@ enum AppSymbol {
     static let qrcode = "qrcode"
     static let colorSwatch = "circle.fill"
 
+    // MARK: - Settings pages
+    static let playerSettings = "play.rectangle.fill"
+    static let interfaceSettings = "paintbrush.fill"
+    static let sponsorBlock = "forward.fill"
+    static let deArrow = "textformat"
+    static let lock = "lock.fill"
+    static let experimental = "flask.fill"
+    static let info = "info.circle.fill"
+
     // MARK: - People / account
+    static let person = "person.fill"
     static let personCircle = "person.crop.circle"
     static let personRectangle = "person.crop.rectangle"
     static let personCircleQuestion = "person.crop.circle.badge.questionmark"

@@ -352,11 +352,11 @@ final class TVFocusChainUITests: XCTestCase {
         remote.press(.select)
         Thread.sleep(forTimeInterval: 2)
 
-        let resetButton = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'settings.resetAllButton'"))
+        let aboutRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'settings.page.about'"))
             .firstMatch
-        guard resetButton.waitForExistence(timeout: 10) else {
-            try captureAndSkip("settings.resetAllButton not found — Settings did not open", in: app)
+        guard aboutRow.waitForExistence(timeout: 10) else {
+            try captureAndSkip("settings.page.about not found — Settings did not open", in: app)
         }
 
         // Scroll down to trigger tab bar hide

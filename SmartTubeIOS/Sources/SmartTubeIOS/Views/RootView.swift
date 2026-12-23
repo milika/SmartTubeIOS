@@ -143,6 +143,8 @@ private struct TabBarBottomInsetKey: PreferenceKey {
 struct MainTabView: View {
     @State private var searchVM = SearchViewModel()
     @State private var selectedTab: AppSection = .home
+    /// New identity for the Settings stack per visit while a PIN is set (see SettingsView).
+    @State private var settingsVisit = 0
     @State private var tabBarBottomInset: CGFloat = 0
     @Environment(\.innerTubeAPI) private var api
     @Environment(SettingsStore.self) private var store
@@ -192,6 +194,7 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             ForEach(AppSection.allCases) { section in
                 NavigationStack { section.destination(api: api) }
+                    .id(section == .settings ? settingsVisit : 0)
                     // Capture the bottom safe-area inset as seen from inside the tab
                     // (UITabBarController sets this to tab-bar height + home-indicator).
                     // The value is propagated up to tabBarBottomInset via PreferenceKey
@@ -209,6 +212,9 @@ struct MainTabView: View {
                     .tag(section)
                     .accessibilityIdentifier("tab.\(section.rawValue.lowercased())")
             }
+        }
+        .onChange(of: selectedTab) { old, new in
+            if old == .settings || new == .settings, store.settings.settingsPINHash != nil { settingsVisit += 1 }
         }
         .onPreferenceChange(TabBarBottomInsetKey.self) { tabBarBottomInset = $0 }
         #if os(iOS)
@@ -356,17 +362,24 @@ struct MainTabView: View {
 struct MainTVTabView: View {
     @State private var searchVM = SearchViewModel()
     @State private var selectedTab: AppSection = .home
+    /// New identity for the Settings stack per visit while a PIN is set (see SettingsView).
+    @State private var settingsVisit = 0
     @Environment(\.innerTubeAPI) private var api
+    @Environment(SettingsStore.self) private var store
 
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(AppSection.allCases) { section in
                 NavigationStack { section.destination(api: api) }
+                    .id(section == .settings ? settingsVisit : 0)
                     .tabItem {
                         Label(section.rawValue, systemImage: section.icon)
                     }
                     .tag(section)
             }
+        }
+        .onChange(of: selectedTab) { old, new in
+            if old == .settings || new == .settings, store.settings.settingsPINHash != nil { settingsVisit += 1 }
         }
         .environment(searchVM)
         .onReceive(NotificationCenter.default.publisher(for: .activeChannelDidChange)) { _ in
@@ -418,6 +431,8 @@ struct MainSidebarView: View {
                 }
             } detail: {
                 NavigationStack { (selectedSection ?? .home).destination(api: api) }
+                    // A section starts at its root: no page of the previous one stays pushed.
+                    .id(selectedSection)
             }
             .environment(searchVM)
             .onReceive(NotificationCenter.default.publisher(for: .activeChannelDidChange)) { _ in

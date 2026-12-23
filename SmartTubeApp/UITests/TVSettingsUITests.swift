@@ -34,13 +34,23 @@ final class TVSettingsUITests: XCTestCase {
     private func openSettings() throws {
         for _ in 0..<4 { remote.press(.right) }
         remote.press(.select)
-        // Wait for resetAllButton as the sentinel that Settings has fully rendered
+        // Wait for the About row as the sentinel that Settings has fully rendered
         let sentinel = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'settings.resetAllButton'"))
+            .matching(NSPredicate(format: "identifier == 'settings.page.about'"))
             .firstMatch
         guard sentinel.waitForExistence(timeout: 12) else {
-            try captureAndSkip("settings.resetAllButton not found — Settings tab did not open", in: app)
+            try captureAndSkip("settings.page.about not found — Settings tab did not open", in: app)
         }
+    }
+
+    /// Moves focus down the Settings root to `settings.page.<page>` and opens it.
+    private func openPage(_ page: String) {
+        let focusedRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ AND hasFocus == true", "settings.page.\(page)"))
+            .firstMatch
+        for _ in 0..<12 where !focusedRow.exists { remote.press(.down) }
+        XCTAssertTrue(focusedRow.exists, "settings.page.\(page) must be focusable")
+        remote.press(.select)
     }
 
     // MARK: - Tests
@@ -61,6 +71,7 @@ final class TVSettingsUITests: XCTestCase {
 
     /// The Hide Shorts toggle must be in the accessibility tree.
     func testHideShortsToggleExists() {
+        openPage("interface")
         let toggle = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'settings.hideShortsToggle'"))
             .firstMatch
@@ -72,6 +83,7 @@ final class TVSettingsUITests: XCTestCase {
 
     /// The SponsorBlock toggle must be in the accessibility tree.
     func testSponsorBlockToggleExists() {
+        openPage("sponsorBlock")
         let toggle = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'settings.sponsorBlockToggle'"))
             .firstMatch
@@ -83,6 +95,7 @@ final class TVSettingsUITests: XCTestCase {
 
     /// The Max Resolution picker must be in the accessibility tree.
     func testPreferredQualityPickerExists() {
+        openPage("player")
         let picker = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'settings.preferredQualityPicker'"))
             .firstMatch
@@ -94,6 +107,7 @@ final class TVSettingsUITests: XCTestCase {
 
     /// The Preferred Audio Language row must be in the accessibility tree.
     func testPreferredAudioLanguageRowExists() {
+        openPage("player")
         let row = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'settings.preferredAudioLanguageRow'"))
             .firstMatch
@@ -105,6 +119,7 @@ final class TVSettingsUITests: XCTestCase {
 
     /// The Seek Back picker must be in the accessibility tree on tvOS.
     func testSeekBackRowExists() {
+        openPage("player")
         let row = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'settings.seekBackRow'"))
             .firstMatch
@@ -116,6 +131,7 @@ final class TVSettingsUITests: XCTestCase {
 
     /// The Reset All Settings button must be in the accessibility tree.
     func testResetAllSettingsButtonExists() {
+        openPage("about")
         let button = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'settings.resetAllButton'"))
             .firstMatch
@@ -132,7 +148,7 @@ final class TVSettingsUITests: XCTestCase {
         // setUpWithError already calls openSettings() which presses select exactly once.
         // If the sentinel was found (setup succeeded), Settings opened on a single press.
         let sentinel = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'settings.resetAllButton'"))
+            .matching(NSPredicate(format: "identifier == 'settings.page.about'"))
             .firstMatch
         XCTAssertTrue(
             sentinel.waitForExistence(timeout: 10),

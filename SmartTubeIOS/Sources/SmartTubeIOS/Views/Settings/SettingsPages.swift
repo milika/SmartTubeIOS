@@ -22,20 +22,6 @@ enum SettingsPage: String {
         }
     }
 
-    /// Shown under the title at the top of the page.
-    var summary: LocalizedStringKey {
-        switch self {
-        case .player: "Choose how videos play, repeat and continue."
-        case .interface: "Change how the app looks and which videos it shows."
-        case .general: "Manage your watch history and sync between devices."
-        case .sponsorBlock: "Skip sponsors, intros and other segments marked by the community."
-        case .deArrow: "Replace clickbait titles and thumbnails with community-sourced alternatives."
-        case .parentalControls: "Keep others from changing your settings."
-        case .experimental: "Try features that are still being tested."
-        case .about: "See app information, control analytics and get help."
-        }
-    }
-
     var symbol: String {
         switch self {
         case .player: AppSymbol.playerSettings
@@ -82,7 +68,7 @@ enum SettingsPage: String {
     }
 }
 
-/// Shared layout of a settings page: icon, title and summary, then the page's sections.
+/// Shared layout of a settings page: icon and title, then the page's sections.
 private struct SettingsPageForm<Content: View>: View {
     let page: SettingsPage
     @ViewBuilder let content: Content
@@ -95,9 +81,6 @@ private struct SettingsPageForm<Content: View>: View {
                         .accessibilityHidden(true)
                     Text(page.title)
                         .font(.title2.weight(.bold))
-                    Text(page.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -124,11 +107,7 @@ struct PlayerSettingsPage: View {
         @Bindable var store = store
         SettingsPageForm(page: .player) {
             Section {
-                Picker("Playback Speed", selection: $store.settings.playbackSpeed) {
-                    ForEach(AppSettings.availableSpeeds, id: \.self) { s in
-                        Text(s == 1.0 ? "Normal" : "\(s, specifier: "%.2g")×").tag(s)
-                    }
-                }
+                PlaybackSpeedControl(speed: $store.settings.playbackSpeed)
 
                 #if !os(iOS)
                 Picker("Default Quality", selection: $store.settings.preferredQuality) {
@@ -205,8 +184,6 @@ struct PlayerSettingsPage: View {
                 #endif
             } header: {
                 Text("Playback")
-            } footer: {
-                Text("These are the defaults for every video you open.")
             }
             Section {
                 Toggle("Loop Video", isOn: $store.settings.loopEnabled)
@@ -216,10 +193,50 @@ struct PlayerSettingsPage: View {
                 Toggle("Background Playback", isOn: $store.settings.backgroundPlaybackEnabled)
             } header: {
                 Text("Repeat and Autoplay")
-            } footer: {
-                Text("Choose what happens when a video ends or you leave the app.")
             }
         }
+    }
+}
+
+/// Slider for the default speed; a picker on tvOS, which has no Slider.
+private struct PlaybackSpeedControl: View {
+    @Binding var speed: Double
+
+    private let range = AppSettings.playbackSpeedRange
+    private let step = AppSettings.playbackSpeedStep
+
+    var body: some View {
+        #if os(tvOS)
+        Picker("Playback Speed", selection: $speed) {
+            ForEach(Array(stride(from: range.lowerBound, through: range.upperBound, by: step)), id: \.self) { value in
+                Text(label(for: value)).tag(value)
+            }
+        }
+        #else
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Playback Speed")
+                Spacer()
+                Text(label(for: speed))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Slider(value: $speed, in: range, step: step) {
+                Text("Playback Speed")
+            } minimumValueLabel: {
+                Text(label(for: range.lowerBound)).font(.caption)
+            } maximumValueLabel: {
+                Text(label(for: range.upperBound)).font(.caption)
+            }
+            .labelsHidden()
+            .accessibilityValue(label(for: speed))
+            .accessibilityIdentifier("settings.playbackSpeedSlider")
+        }
+        #endif
+    }
+
+    private func label(for speed: Double) -> String {
+        String(format: "%.3g\u{d7}", speed)
     }
 }
 
@@ -254,8 +271,6 @@ struct GeneralSettingsPage: View {
                     .accessibilityIdentifier("settings.iCloudSyncToggle")
             } header: {
                 Text("iCloud")
-            } footer: {
-                Text("Syncs subscriptions, RSS feeds, watch progress and your queue between your devices.")
             }
         }
     }
@@ -331,8 +346,6 @@ struct InterfaceSettingsPage: View {
                 #endif
             } header: {
                 Text("Appearance")
-            } footer: {
-                Text("Change the colors, thumbnails and layout of video lists.")
             }
             Section {
                 Toggle("Hide Shorts", isOn: $store.settings.hideShorts)
@@ -366,8 +379,6 @@ struct InterfaceSettingsPage: View {
                 }
             } header: {
                 Text("Videos")
-            } footer: {
-                Text("Choose which videos appear in your feeds.")
             }
             Section {
                 NavigationLink("Visible Sections") {
@@ -377,8 +388,6 @@ struct InterfaceSettingsPage: View {
                 .accessibilityIdentifier("settings.visibleSectionsLink")
             } header: {
                 Text("Home")
-            } footer: {
-                Text("Choose which sections appear on Home and in what order.")
             }
         }
     }
@@ -397,8 +406,6 @@ struct SponsorBlockSettingsPage: View {
                     .accessibilityIdentifier("settings.sponsorBlockToggle")
             } header: {
                 Text("Segments")
-            } footer: {
-                Text("Turn this on to choose what happens to each kind of segment.")
             }
 
             if store.settings.sponsorBlockEnabled {
@@ -444,8 +451,6 @@ struct SponsorBlockSettingsPage: View {
                     .accessibilityIdentifier("settings.sponsorBlockExcludedChannels")
                 } header: {
                     Text("Exceptions")
-                } footer: {
-                    Text("Shorter segments and excluded channels always play in full.")
                 }
             }
         }
@@ -465,7 +470,7 @@ struct DeArrowSettingsPage: View {
             } header: {
                 Text("Titles and Thumbnails")
             } footer: {
-                Text("Suggestions come from the DeArrow community.")
+                Text("Replace clickbait titles and thumbnails with community-sourced alternatives.")
             }
         }
     }
@@ -552,8 +557,6 @@ struct AboutSettingsPage: View {
                 #endif
             } header: {
                 Text("App")
-            } footer: {
-                Text("SmartTube is open source.")
             }
             Section {
                 Toggle("Disable Analytics & Crash Reporting", isOn: $store.settings.disableAnalytics)
@@ -579,16 +582,12 @@ struct AboutSettingsPage: View {
                 .accessibilityIdentifier("settings.sendDiagnosticReportButton")
             } header: {
                 Text("Support")
-            } footer: {
-                Text("Sends recent app activity to the developers to help find a problem.")
             }
             Section {
                 Button("Reset All Settings", role: .destructive) { store.reset() }
                     .accessibilityIdentifier("settings.resetAllButton")
             } header: {
                 Text("Reset")
-            } footer: {
-                Text("Returns every setting to its default.")
             }
         }
         #if os(tvOS)

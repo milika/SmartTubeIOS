@@ -39,16 +39,12 @@ public struct SettingsView: View {
                 pageLink(.general)
             } header: {
                 Text("App")
-            } footer: {
-                Text("Choose how videos play, how the app looks and what it remembers.")
             }
             Section {
                 pageLink(.sponsorBlock)
                 pageLink(.deArrow)
             } header: {
                 Text("Community")
-            } footer: {
-                Text("Skip sponsored segments and replace clickbait with help from other viewers.")
             }
             Section {
                 pageLink(.parentalControls)
@@ -58,8 +54,6 @@ public struct SettingsView: View {
                 pageLink(.about)
             } header: {
                 Text("Privacy and Support")
-            } footer: {
-                Text("Lock these settings with a PIN, control analytics or report a problem.")
             }
         }
         #if os(macOS)

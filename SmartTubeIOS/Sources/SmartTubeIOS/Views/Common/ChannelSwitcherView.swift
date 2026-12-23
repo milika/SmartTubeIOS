@@ -36,8 +36,6 @@ struct ChannelSwitcherView: View {
                             dismiss()
                         }
                         .accessibilityIdentifier("settings.signOutButton")
-                    } footer: {
-                        Text("Signs out this Google account and all of its channels.")
                     }
                 }
             }
@@ -91,8 +89,6 @@ struct ChannelSwitcherView: View {
             }
         } header: {
             Text("Channels")
-        } footer: {
-            Text("Choose which channel you use for your feeds, history and subscriptions.")
         }
     }
 
@@ -109,8 +105,6 @@ struct ChannelSwitcherView: View {
             .accessibilityIdentifier("settings.addAccountButton")
         } header: {
             Text("Accounts")
-        } footer: {
-            Text("Add another Google account to switch between accounts without signing in again.")
         }
         .disabled(switchingAccountID != nil)
     }

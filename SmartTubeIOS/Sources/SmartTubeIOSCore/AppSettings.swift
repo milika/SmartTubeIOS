@@ -195,7 +195,11 @@ public struct AppSettings: Codable {
 
     // MARK: Types
 
-    /// Canonical ordered list of selectable playback speeds — single source of truth.
+    /// Range and step of the default playback speed in Settings.
+    public static let playbackSpeedRange: ClosedRange<Double> = 0.25...5
+    public static let playbackSpeedStep: Double = 0.25
+
+    /// Speeds offered in the player menus.
     public static let availableSpeeds: [Double] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 
     /// Canonical ordered list of selectable seek-interval values (seconds) — used by Stepper on iOS and Picker on tvOS.

@@ -146,11 +146,11 @@ struct SettingsIconTile: View {
         Group {
             switch page.icon {
             case .symbol(let name, let color):
-                artwork(Image(systemName: name), scale: 0.54)
+                artwork(Image(systemName: name).resizable(), scale: 0.54)
                     .foregroundStyle(.white)
                     .background(color.gradient, in: shape)
-            case .logo(let name):
-                artwork(Image(name, bundle: .module), scale: 0.66)
+            case .logo(let logo):
+                artwork(BrandLogoView(logo: logo), scale: 0.66)
                     .background(
                         LinearGradient(colors: [.white, Color(white: 0.9)], startPoint: .top, endPoint: .bottom),
                         in: shape
@@ -160,12 +160,10 @@ struct SettingsIconTile: View {
         .raised(in: shape, size: size)
     }
 
-    /// Fits `image` in the middle of the tile. `scale` is its share of the tile's width,
+    /// Fits `content` in the middle of the tile. `scale` is its share of the tile's width,
     /// so every icon has the same padding whatever its proportions.
-    private func artwork(_ image: Image, scale: CGFloat) -> some View {
-        image
-            .resizable()
-            .interpolation(.high)
+    private func artwork(_ content: some View, scale: CGFloat) -> some View {
+        content
             .scaledToFit()
             .frame(width: size * scale, height: size * scale)
             .frame(width: size, height: size)

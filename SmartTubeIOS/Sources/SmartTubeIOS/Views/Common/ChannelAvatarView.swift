@@ -22,18 +22,7 @@ struct ChannelAvatarView: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay {
-            Circle().strokeBorder(
-                LinearGradient(
-                    colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0.15)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: max(1, size / 50)
-            )
-        }
-        .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
-        .shadow(color: .black.opacity(0.25), radius: size * 0.08, y: size * 0.05)
+        .raised(in: Circle(), size: size)
         .accessibilityHidden(true)
     }
 }

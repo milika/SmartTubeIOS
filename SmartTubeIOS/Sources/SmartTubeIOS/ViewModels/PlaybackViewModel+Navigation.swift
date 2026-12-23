@@ -152,12 +152,11 @@ extension PlaybackViewModel {
     }
 
     /// Falls back to a recommended video when there's no active queue (or the
-    /// queue has just been exhausted): shuffles from `relatedVideos` if shuffle
-    /// is enabled, otherwise autoplays the first related video if autoplay is
-    /// enabled, otherwise marks the video as ended.
+    /// queue has just been exhausted): with autoplay enabled, loads a random
+    /// related video if shuffle is on, else the first one. Otherwise marks the
+    /// video as ended.
     private func autoplayFromRecommendations() {
-        if settings.shuffleEnabled, !relatedVideos.isEmpty {
-            let pick = relatedVideos[Int.random(in: 0..<relatedVideos.count)]
+        if settings.autoplayEnabled, settings.shuffleEnabled, let pick = relatedVideos.randomElement() {
             playerLog.notice("Shuffle: loading id=\(pick.id)")
             CrashlyticsLogger.setIntendedVideo(id: pick.id, title: pick.title)
             load(video: pick)

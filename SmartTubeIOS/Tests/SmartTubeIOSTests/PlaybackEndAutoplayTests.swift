@@ -85,4 +85,18 @@ struct PlaybackEndAutoplayTests {
 
         #expect(ended, "videoEnded should become true when the queue is exhausted and there is nothing to autoplay")
     }
+
+    @Test("Shuffle does not start another video when autoplay is off")
+    func shuffleRequiresAutoplay() {
+        let vm = PlaybackViewModel()
+        vm.settings.endOfVideoAction = .nothing
+        vm.settings.shuffleEnabled = true
+        vm.currentVideo = Video(id: "current", title: "Current", channelTitle: "Ch")
+        vm.relatedVideos = [Video(id: "related", title: "Related", channelTitle: "Ch")]
+
+        vm.handlePlaybackEnd()
+
+        #expect(vm.videoEnded)
+        #expect(vm.currentVideo?.id == "current")
+    }
 }

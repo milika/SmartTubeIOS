@@ -76,15 +76,13 @@ private struct SettingsPageForm<Content: View>: View {
     var body: some View {
         Form {
             Section {
-                VStack(spacing: 10) {
-                    SettingsIconTile(page: page, size: 60)
+                HStack(spacing: 14) {
+                    SettingsIconTile(page: page, size: 54)
                         .accessibilityHidden(true)
                     Text(page.title)
                         .font(.title2.weight(.bold))
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, 4)
             }
             content
         }
@@ -186,10 +184,15 @@ struct PlayerSettingsPage: View {
                 Text("Playback")
             }
             Section {
-                Toggle("Loop Video", isOn: $store.settings.loopEnabled)
-                Toggle("Shuffle", isOn: $store.settings.shuffleEnabled)
-
-                Toggle("Autoplay next video", isOn: $store.settings.autoplayEnabled)
+                Picker("When Video Ends", selection: $store.settings.endOfVideoAction) {
+                    Text("Nothing").tag(AppSettings.EndOfVideoAction.nothing)
+                    Text("Loop").tag(AppSettings.EndOfVideoAction.loop)
+                    Text("Autoplay").tag(AppSettings.EndOfVideoAction.autoplay)
+                }
+                .accessibilityIdentifier("settings.endOfVideoPicker")
+                if store.settings.endOfVideoAction == .autoplay {
+                    Toggle("Shuffle", isOn: $store.settings.shuffleEnabled)
+                }
                 Toggle("Background Playback", isOn: $store.settings.backgroundPlaybackEnabled)
             } header: {
                 Text("Repeat and Autoplay")

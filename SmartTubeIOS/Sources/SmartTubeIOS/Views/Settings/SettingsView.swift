@@ -138,12 +138,17 @@ struct SettingsIconTile: View {
     let page: SettingsPage
     let size: CGFloat
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+    }
+
     var body: some View {
         Image(systemName: page.symbol)
             .font(.system(size: size * 0.52, weight: .medium))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(page.color.gradient, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .background(page.color.gradient, in: shape)
+            .raised(in: shape, size: size)
     }
 }
 

@@ -117,6 +117,27 @@ struct DownloadAlertItem: Identifiable {
     let message: String
 }
 
+// MARK: - Raised icons
+
+extension View {
+    /// Gives an icon depth: a specular highlight along the edge of `shape` and a drop shadow.
+    /// `size` is the width of the icon.
+    func raised(in shape: some InsettableShape, size: CGFloat) -> some View {
+        overlay {
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0.15)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: max(1, size / 50)
+            )
+        }
+        .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+        .shadow(color: .black.opacity(0.25), radius: size * 0.08, y: size * 0.05)
+    }
+}
+
 // MARK: - AppSymbol
 //
 // Single source of truth for SF Symbol names used across the app.

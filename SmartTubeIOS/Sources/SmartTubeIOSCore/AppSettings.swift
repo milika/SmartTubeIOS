@@ -36,6 +36,27 @@ public struct AppSettings: Codable {
 
     /// When `true`, the current video replays from the start instead of advancing.
     public var loopEnabled: Bool
+
+    /// What happens when a video ends. Playing from the queue continues to its next video
+    /// unless this is `.loop`.
+    public enum EndOfVideoAction: CaseIterable, Sendable {
+        case nothing, loop, autoplay
+    }
+
+    /// Single choice over `loopEnabled` and `autoplayEnabled`; the players check loop first.
+    /// Choosing `.loop` keeps `autoplayEnabled`, so turning Loop off in the player restores
+    /// the previous choice.
+    public var endOfVideoAction: EndOfVideoAction {
+        get {
+            if loopEnabled { return .loop }
+            return autoplayEnabled ? .autoplay : .nothing
+        }
+        set {
+            loopEnabled = newValue == .loop
+            if newValue != .loop { autoplayEnabled = newValue == .autoplay }
+        }
+    }
+
     /// When `true`, autoplay picks a random video from the related-videos list.
     public var shuffleEnabled: Bool
     /// When `true`, playing from the Current Queue picks a random remaining video instead of the next sequential one.

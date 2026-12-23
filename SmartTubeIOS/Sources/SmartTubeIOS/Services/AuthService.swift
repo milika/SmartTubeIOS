@@ -23,7 +23,8 @@ let authLog = CrashlyticsLogger(category: "Auth")
 //  4. Poll https://oauth2.googleapis.com/token every `interval` seconds until
 //     the user approves or cancels.
 //
-// No redirect URI, no registered client ID, no ASWebAuthenticationSession.
+// No redirect URI and no registered client ID. On iOS the activation page is shown in an
+// ASWebAuthenticationSession popup (see WebSignInSession), which is closed once polling succeeds.
 
 @MainActor
 @Observable
@@ -53,6 +54,12 @@ public final class AuthService {
         public let verificationURL: URL
         /// When this activation attempt expires.
         public let expiresAt: Date
+
+        /// `verificationURL` with the code already filled in, e.g.
+        /// https://www.google.com/device?user_code=XXXX-XXXX
+        var prefilledURL: URL {
+            verificationURL.appending(queryItems: [URLQueryItem(name: "user_code", value: userCode)])
+        }
     }
 
     // MARK: - Internal state
@@ -157,8 +164,12 @@ public final class AuthService {
                 try await requestDeviceCode(creds: creds)
             }
             authLog.notice(
-                "✅ Got device code. userCode=\(deviceResponse.userCode) expiresIn=\(deviceResponse.expiresIn)s interval=\(deviceResponse.interval)s"
+                "✅ Got device code. expiresIn=\(deviceResponse.expiresIn)s interval=\(deviceResponse.interval)s"
             )
+            // The UI-test setup script reads the code from the device log.
+            if ProcessInfo.processInfo.arguments.contains("--uitesting-trigger-sign-in") {
+                authLog.notice("userCode=\(deviceResponse.userCode)")
+            }
             let expiresAt = Date().addingTimeInterval(TimeInterval(deviceResponse.expiresIn))
             let fallbackURL = URL(string: "https://yt.be/activate") ?? URL(string: "https://youtube.com/activate")!
             let verURL = URL(string: deviceResponse.verificationURL) ?? fallbackURL

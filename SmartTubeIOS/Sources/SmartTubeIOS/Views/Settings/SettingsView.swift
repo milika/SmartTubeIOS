@@ -133,7 +133,9 @@ public struct SettingsView: View {
 
 // MARK: - SettingsIconTile
 
-/// Symbol or logo on a rounded square, as in the system Settings app.
+/// Symbol or logo on a glossy rounded square, like an iOS 26 app icon: both the tile and
+/// the artwork on it have a specular edge and a shadow. Drawn, so it looks the same on
+/// every supported OS version.
 struct SettingsIconTile: View {
     let page: SettingsPage
     let size: CGFloat
@@ -143,30 +145,53 @@ struct SettingsIconTile: View {
     }
 
     var body: some View {
-        Group {
-            switch page.icon {
-            case .symbol(let name, let color):
-                artwork(Image(systemName: name).resizable(), scale: 0.54)
-                    .foregroundStyle(.white)
-                    .background(color.gradient, in: shape)
-            case .logo(let logo):
-                artwork(BrandLogoView(logo: logo), scale: 0.66)
-                    .background(
-                        LinearGradient(colors: [.white, Color(white: 0.9)], startPoint: .top, endPoint: .bottom),
-                        in: shape
-                    )
+        switch page.icon {
+        case .symbol(let name, let color):
+            tile(color.gradient) {
+                artwork(scale: 0.54, highlight: 0.75) {
+                    Image(systemName: name)
+                        .resizable()
+                        .foregroundStyle(.white.opacity(0.88))
+                }
+            }
+        case .logo(let logo):
+            tile(LinearGradient(colors: [.white, Color(white: 0.86)], startPoint: .top, endPoint: .bottom)) {
+                // A stronger highlight would hide the thin lines of a logo.
+                artwork(scale: 0.66, highlight: 0.35) { BrandLogoView(logo: logo) }
             }
         }
-        .raised(in: shape, size: size)
     }
 
-    /// Fits `content` in the middle of the tile. `scale` is its share of the tile's width,
-    /// so every icon has the same padding whatever its proportions.
-    private func artwork(_ content: some View, scale: CGFloat) -> some View {
-        content
+    private func tile(_ background: some ShapeStyle, @ViewBuilder artwork: () -> some View) -> some View {
+        artwork()
+            .frame(width: size, height: size)
+            .background {
+                shape.fill(background)
+                // Light falling on the top half.
+                shape.fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
+            }
+            .raised(in: shape, size: size, highlight: .glossy)
+    }
+
+    /// Fits `content` in a square whose side is `scale` of the tile's, so every icon has
+    /// the same padding whatever its proportions. `highlight` is the opacity of its edge.
+    private func artwork(scale: CGFloat, highlight: Double, @ViewBuilder content: () -> some View) -> some View {
+        let edge = size * 0.016
+        let fitted = content()
             .scaledToFit()
             .frame(width: size * scale, height: size * scale)
-            .frame(width: size, height: size)
+        return
+            fitted
+            .shadow(color: .black.opacity(0.3), radius: size * 0.03, y: size * 0.03)
+            .overlay {
+                // The part of the artwork that a copy moved down and right does not cover.
+                Color.white.opacity(highlight)
+                    .mask {
+                        fitted
+                            .overlay { fitted.offset(x: edge, y: edge).blendMode(.destinationOut) }
+                            .compositingGroup()
+                    }
+            }
     }
 }
 

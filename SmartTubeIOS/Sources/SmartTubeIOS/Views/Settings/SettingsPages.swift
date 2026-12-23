@@ -22,29 +22,23 @@ enum SettingsPage: String {
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .player: AppSymbol.playerSettings
-        case .interface: AppSymbol.interfaceSettings
-        case .general: AppSymbol.settings
-        case .sponsorBlock: AppSymbol.sponsorBlock
-        case .deArrow: AppSymbol.deArrow
-        case .parentalControls: AppSymbol.lock
-        case .experimental: AppSymbol.experimental
-        case .about: AppSymbol.info
-        }
+    enum Icon {
+        /// White SF Symbol on a colored tile.
+        case symbol(String, Color)
+        /// Full-color image from Logos.xcassets on a white tile.
+        case logo(String)
     }
 
-    var color: Color {
+    var icon: Icon {
         switch self {
-        case .player: .red
-        case .interface: .blue
-        case .general: .gray
-        case .sponsorBlock: .green
-        case .deArrow: .indigo
-        case .parentalControls: .orange
-        case .experimental: .purple
-        case .about: .gray
+        case .player: .symbol(AppSymbol.playerSettings, .red)
+        case .interface: .symbol(AppSymbol.interfaceSettings, .blue)
+        case .general: .symbol(AppSymbol.settings, .gray)
+        case .sponsorBlock: .logo("SponsorBlockLogo")
+        case .deArrow: .logo("DeArrowLogo")
+        case .parentalControls: .symbol(AppSymbol.lock, .orange)
+        case .experimental: .symbol(AppSymbol.experimental, .purple)
+        case .about: .symbol(AppSymbol.info, .gray)
         }
     }
 

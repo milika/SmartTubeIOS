@@ -122,6 +122,13 @@ Please ensure `Secrets.xcconfig` and `GoogleService-Info.plist` are **never** in
 
 ---
 
+## Credits
+
+- [SponsorBlock](https://github.com/ajayyy/SponsorBlock) logo by [munadikieh](https://github.com/munadikieh), GPL-3.0
+- [DeArrow](https://github.com/ajayyy/DeArrow) logo, GPL-3.0, based on [Twemoji](https://github.com/twitter/twemoji), CC BY 4.0
+
+---
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for a full version history.

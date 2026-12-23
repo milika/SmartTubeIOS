@@ -184,8 +184,6 @@ enum AppSymbol {
     // MARK: - Settings pages
     static let playerSettings = "play.rectangle.fill"
     static let interfaceSettings = "paintbrush.fill"
-    static let sponsorBlock = "forward.fill"
-    static let deArrow = "textformat"
     static let lock = "lock.fill"
     static let experimental = "flask.fill"
     static let info = "info.circle.fill"

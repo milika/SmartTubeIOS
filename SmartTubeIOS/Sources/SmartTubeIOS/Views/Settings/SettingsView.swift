@@ -133,7 +133,7 @@ public struct SettingsView: View {
 
 // MARK: - SettingsIconTile
 
-/// White symbol on a colored rounded square, as in the system Settings app.
+/// Symbol or logo on a rounded square, as in the system Settings app.
 struct SettingsIconTile: View {
     let page: SettingsPage
     let size: CGFloat
@@ -143,12 +143,32 @@ struct SettingsIconTile: View {
     }
 
     var body: some View {
-        Image(systemName: page.symbol)
-            .font(.system(size: size * 0.52, weight: .medium))
-            .foregroundStyle(.white)
+        Group {
+            switch page.icon {
+            case .symbol(let name, let color):
+                artwork(Image(systemName: name), scale: 0.54)
+                    .foregroundStyle(.white)
+                    .background(color.gradient, in: shape)
+            case .logo(let name):
+                artwork(Image(name, bundle: .module), scale: 0.66)
+                    .background(
+                        LinearGradient(colors: [.white, Color(white: 0.9)], startPoint: .top, endPoint: .bottom),
+                        in: shape
+                    )
+            }
+        }
+        .raised(in: shape, size: size)
+    }
+
+    /// Fits `image` in the middle of the tile. `scale` is its share of the tile's width,
+    /// so every icon has the same padding whatever its proportions.
+    private func artwork(_ image: Image, scale: CGFloat) -> some View {
+        image
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: size * scale, height: size * scale)
             .frame(width: size, height: size)
-            .background(page.color.gradient, in: shape)
-            .raised(in: shape, size: size)
     }
 }
 

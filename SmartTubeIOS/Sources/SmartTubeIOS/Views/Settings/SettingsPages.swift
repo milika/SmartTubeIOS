@@ -6,20 +6,112 @@ import SwiftUI
 // One page per row of `SettingsView`. Each page is its own view so that it observes
 // `SettingsStore` directly and updates while the root list is covered.
 
-/// Shared chrome of a settings page.
+enum SettingsPage: String {
+    case player, interface, general, sponsorBlock, deArrow, parentalControls, experimental, about
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .player: "Player"
+        case .interface: "Interface"
+        case .general: "General"
+        case .sponsorBlock: "SponsorBlock"
+        case .deArrow: "DeArrow"
+        case .parentalControls: "Parental Controls"
+        case .experimental: "Experimental"
+        case .about: "About"
+        }
+    }
+
+    /// Shown under the title at the top of the page.
+    var summary: LocalizedStringKey {
+        switch self {
+        case .player: "Choose how videos play, repeat and continue."
+        case .interface: "Change how the app looks and which videos it shows."
+        case .general: "Manage your watch history and sync between devices."
+        case .sponsorBlock: "Skip sponsors, intros and other segments marked by the community."
+        case .deArrow: "Replace clickbait titles and thumbnails with community-sourced alternatives."
+        case .parentalControls: "Keep others from changing your settings."
+        case .experimental: "Try features that are still being tested."
+        case .about: "See app information, control analytics and get help."
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .player: AppSymbol.playerSettings
+        case .interface: AppSymbol.interfaceSettings
+        case .general: AppSymbol.settings
+        case .sponsorBlock: AppSymbol.sponsorBlock
+        case .deArrow: AppSymbol.deArrow
+        case .parentalControls: AppSymbol.lock
+        case .experimental: AppSymbol.experimental
+        case .about: AppSymbol.info
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .player: .red
+        case .interface: .blue
+        case .general: .gray
+        case .sponsorBlock: .green
+        case .deArrow: .indigo
+        case .parentalControls: .orange
+        case .experimental: .purple
+        case .about: .gray
+        }
+    }
+
+    @MainActor @ViewBuilder
+    var destination: some View {
+        switch self {
+        case .player: PlayerSettingsPage()
+        case .interface: InterfaceSettingsPage()
+        case .general: GeneralSettingsPage()
+        case .sponsorBlock: SponsorBlockSettingsPage()
+        case .deArrow: DeArrowSettingsPage()
+        case .parentalControls: ParentalControlsSettingsPage()
+        case .experimental:
+            #if os(macOS)
+            ExperimentalSettingsPage()
+            #else
+            EmptyView()
+            #endif
+        case .about: AboutSettingsPage()
+        }
+    }
+}
+
+/// Shared layout of a settings page: icon, title and summary, then the page's sections.
 private struct SettingsPageForm<Content: View>: View {
-    let title: LocalizedStringKey
+    let page: SettingsPage
     @ViewBuilder let content: Content
 
     var body: some View {
-        Form { content }
-            #if os(macOS)
-            .formStyle(.grouped)
-            #endif
-            .navigationTitle(title)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+        Form {
+            Section {
+                VStack(spacing: 10) {
+                    SettingsIconTile(page: page, size: 60)
+                        .accessibilityHidden(true)
+                    Text(page.title)
+                        .font(.title2.weight(.bold))
+                    Text(page.summary)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+            content
+        }
+        #if os(macOS)
+        .formStyle(.grouped)
+        #endif
+        .navigationTitle(page.title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 }
 
@@ -30,7 +122,7 @@ struct PlayerSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "Player") {
+        SettingsPageForm(page: .player) {
             Section {
                 Picker("Playback Speed", selection: $store.settings.playbackSpeed) {
                     ForEach(AppSettings.availableSpeeds, id: \.self) { s in
@@ -107,17 +199,25 @@ struct PlayerSettingsPage: View {
                     Text("Fit (letterbox)").tag(AppSettings.VideoGravityMode.fit)
                     Text("Fill (crop)").tag(AppSettings.VideoGravityMode.fill)
                 }
-                #endif
 
+                Toggle("Prefer H.264 Codec", isOn: $store.settings.preferH264)
+                    .accessibilityIdentifier("settings.preferH264Toggle")
+                #endif
+            } header: {
+                Text("Playback")
+            } footer: {
+                Text("These are the defaults for every video you open.")
+            }
+            Section {
                 Toggle("Loop Video", isOn: $store.settings.loopEnabled)
                 Toggle("Shuffle", isOn: $store.settings.shuffleEnabled)
 
                 Toggle("Autoplay next video", isOn: $store.settings.autoplayEnabled)
                 Toggle("Background Playback", isOn: $store.settings.backgroundPlaybackEnabled)
-                #if !os(iOS)
-                Toggle("Prefer H.264 Codec", isOn: $store.settings.preferH264)
-                    .accessibilityIdentifier("settings.preferH264Toggle")
-                #endif
+            } header: {
+                Text("Repeat and Autoplay")
+            } footer: {
+                Text("Choose what happens when a video ends or you leave the app.")
             }
         }
     }
@@ -130,7 +230,7 @@ struct GeneralSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "General") {
+        SettingsPageForm(page: .general) {
             Section {
                 Picker("Watch History", selection: $store.settings.historyState) {
                     Text("Enabled").tag(AppSettings.HistoryState.enabled)
@@ -142,12 +242,20 @@ struct GeneralSettingsPage: View {
                     }
                     .accessibilityIdentifier("settings.clearLocalHistoryButton")
                 }
-                Toggle("Sync to iCloud", isOn: $store.settings.iCloudSyncEnabled)
-                    .accessibilityIdentifier("settings.iCloudSyncToggle")
+            } header: {
+                Text("History")
             } footer: {
                 Text(
                     "Watch history is saved on this device. SmartTube also tries to report watches to your YouTube account, but YouTube may not always record them."
                 )
+            }
+            Section {
+                Toggle("Sync to iCloud", isOn: $store.settings.iCloudSyncEnabled)
+                    .accessibilityIdentifier("settings.iCloudSyncToggle")
+            } header: {
+                Text("iCloud")
+            } footer: {
+                Text("Syncs subscriptions, RSS feeds, watch progress and your queue between your devices.")
             }
         }
     }
@@ -178,7 +286,7 @@ struct InterfaceSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "Interface") {
+        SettingsPageForm(page: .interface) {
             Section {
                 Picker("Theme", selection: $store.settings.themeName) {
                     ForEach(AppSettings.ThemeName.allCases, id: \.self) { t in
@@ -221,6 +329,10 @@ struct InterfaceSettingsPage: View {
                         .accessibilityIdentifier("settings.disableLiquidGlassToggle")
                 }
                 #endif
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text("Change the colors, thumbnails and layout of video lists.")
             }
             Section {
                 Toggle("Hide Shorts", isOn: $store.settings.hideShorts)
@@ -252,11 +364,21 @@ struct InterfaceSettingsPage: View {
                     .accessibilityIdentifier("settings.hideWatchedThresholdStepper")
                     #endif
                 }
+            } header: {
+                Text("Videos")
+            } footer: {
+                Text("Choose which videos appear in your feeds.")
+            }
+            Section {
                 NavigationLink("Visible Sections") {
                     SectionsSettingsView()
                         .environment(store)
                 }
                 .accessibilityIdentifier("settings.visibleSectionsLink")
+            } header: {
+                Text("Home")
+            } footer: {
+                Text("Choose which sections appear on Home and in what order.")
             }
         }
     }
@@ -269,12 +391,18 @@ struct SponsorBlockSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "SponsorBlock") {
+        SettingsPageForm(page: .sponsorBlock) {
             Section {
                 Toggle("Enable SponsorBlock", isOn: $store.settings.sponsorBlockEnabled)
                     .accessibilityIdentifier("settings.sponsorBlockToggle")
+            } header: {
+                Text("Segments")
+            } footer: {
+                Text("Turn this on to choose what happens to each kind of segment.")
+            }
 
-                if store.settings.sponsorBlockEnabled {
+            if store.settings.sponsorBlockEnabled {
+                Section {
                     ForEach(SponsorSegment.Category.allCases, id: \.self) { cat in
                         HStack {
                             Circle()
@@ -294,7 +422,12 @@ struct SponsorBlockSettingsPage: View {
                             .accessibilityIdentifier("settings.sponsorBlock.\(cat.rawValue)")
                         }
                     }
-
+                } header: {
+                    Text("Categories")
+                } footer: {
+                    Text("Skip: skips automatically. Show Toast: shows a skip button. Nothing: plays through.")
+                }
+                Section {
                     // Minimum segment duration
                     Picker("Min. Segment Length", selection: $store.settings.sponsorBlockMinSegmentDuration) {
                         Text("Off").tag(0.0)
@@ -309,9 +442,11 @@ struct SponsorBlockSettingsPage: View {
                         SponsorBlockExcludedChannelsView()
                     }
                     .accessibilityIdentifier("settings.sponsorBlockExcludedChannels")
+                } header: {
+                    Text("Exceptions")
+                } footer: {
+                    Text("Shorter segments and excluded channels always play in full.")
                 }
-            } footer: {
-                Text("Skip \u{2014} auto-skips. Show Toast \u{2014} shows a skip button. Nothing \u{2014} plays through.")
             }
         }
     }
@@ -324,11 +459,13 @@ struct DeArrowSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "DeArrow") {
+        SettingsPageForm(page: .deArrow) {
             Section {
                 Toggle("Enable DeArrow", isOn: $store.settings.deArrowEnabled)
+            } header: {
+                Text("Titles and Thumbnails")
             } footer: {
-                Text("Replace clickbait titles and thumbnails with community-sourced alternatives.")
+                Text("Suggestions come from the DeArrow community.")
             }
         }
     }
@@ -341,7 +478,7 @@ struct ParentalControlsSettingsPage: View {
     @State private var parentalControlsSheetMode: ParentalControlsMode?
 
     var body: some View {
-        SettingsPageForm(title: "Parental Controls") {
+        SettingsPageForm(page: .parentalControls) {
             Section {
                 if store.settings.settingsPINHash == nil {
                     Button("Set PIN") { parentalControlsSheetMode = .set }
@@ -352,6 +489,8 @@ struct ParentalControlsSettingsPage: View {
                     Button("Remove PIN", role: .destructive) { parentalControlsSheetMode = .remove }
                         .accessibilityIdentifier("settings.removePINButton")
                 }
+            } header: {
+                Text("Settings PIN")
             } footer: {
                 Text("When a PIN is set, it must be entered every time this Settings screen is opened.")
             }
@@ -370,10 +509,12 @@ struct ExperimentalSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "Experimental") {
+        SettingsPageForm(page: .experimental) {
             Section {
                 Toggle("IFrame Player (TOS-compliant, shows ads)", isOn: $store.settings.useTOSPlayerOnMac)
                     .accessibilityIdentifier("settings.useTOSPlayerOnMacToggle")
+            } header: {
+                Text("Player")
             } footer: {
                 Text(
                     "Uses YouTube's official embedded player instead of the direct stream pipeline. Quality selection is unavailable. Ads will play. Useful for videos that refuse to play via the standard path."
@@ -395,14 +536,9 @@ struct AboutSettingsPage: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageForm(title: "About") {
+        SettingsPageForm(page: .about) {
             Section {
                 LabeledContent("Version", value: appVersion)
-                Toggle("Disable Analytics & Crash Reporting", isOn: $store.settings.disableAnalytics)
-                    .accessibilityIdentifier("settings.disableAnalyticsToggle")
-                Text("Restart the app for this to take effect.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 #if os(tvOS)
                 Button {
                     showGithubQR = true
@@ -414,6 +550,20 @@ struct AboutSettingsPage: View {
                     Label("View on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
                 #endif
+            } header: {
+                Text("App")
+            } footer: {
+                Text("SmartTube is open source.")
+            }
+            Section {
+                Toggle("Disable Analytics & Crash Reporting", isOn: $store.settings.disableAnalytics)
+                    .accessibilityIdentifier("settings.disableAnalyticsToggle")
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("Restart the app for this to take effect.")
+            }
+            Section {
                 Button {
                     CrashlyticsLogger.sendDiagnosticReport()
                     reportSent = true
@@ -427,8 +577,18 @@ struct AboutSettingsPage: View {
                 }
                 .disabled(reportSent || store.settings.disableAnalytics)
                 .accessibilityIdentifier("settings.sendDiagnosticReportButton")
+            } header: {
+                Text("Support")
+            } footer: {
+                Text("Sends recent app activity to the developers to help find a problem.")
+            }
+            Section {
                 Button("Reset All Settings", role: .destructive) { store.reset() }
                     .accessibilityIdentifier("settings.resetAllButton")
+            } header: {
+                Text("Reset")
+            } footer: {
+                Text("Returns every setting to its default.")
             }
         }
         #if os(tvOS)

@@ -56,8 +56,8 @@ public struct SignInView: View {
         .task {
             await auth.beginSignIn()
         }
-        .onChange(of: auth.isSignedIn) { _, signedIn in
-            if signedIn { dismiss() }
+        .onChange(of: auth.completedSignIns) { _, _ in
+            dismiss()
         }
         #endif
     }
@@ -93,9 +93,7 @@ public struct SignInView: View {
             if hasError == 1 { showError = true }
         }
         .task { await auth.beginSignIn() }
-        .onChange(of: auth.isSignedIn) { _, signedIn in
-            if signedIn { dismiss() }
-        }
+        .onChange(of: auth.completedSignIns) { _, _ in dismiss() }
     }
 
     private var tvLoadingView: some View {

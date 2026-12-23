@@ -171,6 +171,7 @@ enum AppSymbol {
 
     // MARK: - People / account
     static let person = "person.fill"
+    static let addAccount = "person.badge.plus"
     static let personCircle = "person.crop.circle"
     static let personRectangle = "person.crop.rectangle"
     static let personCircleQuestion = "person.crop.circle.badge.questionmark"

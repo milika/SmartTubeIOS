@@ -32,30 +32,34 @@ public struct SettingsView: View {
 
     private var settingsList: some View {
         Form {
-            Section { accountRow }
+            Section("Account") { accountRow }
             Section {
-                pageLink("Player", icon: AppSymbol.playerSettings, color: .red, id: "player") { PlayerSettingsPage() }
-                pageLink("Interface", icon: AppSymbol.interfaceSettings, color: .blue, id: "interface") {
-                    InterfaceSettingsPage()
-                }
-                pageLink("General", icon: AppSymbol.settings, color: .gray, id: "general") { GeneralSettingsPage() }
+                pageLink(.player)
+                pageLink(.interface)
+                pageLink(.general)
+            } header: {
+                Text("App")
+            } footer: {
+                Text("Choose how videos play, how the app looks and what it remembers.")
             }
             Section {
-                pageLink("SponsorBlock", icon: AppSymbol.sponsorBlock, color: .green, id: "sponsorBlock") {
-                    SponsorBlockSettingsPage()
-                }
-                pageLink("DeArrow", icon: AppSymbol.deArrow, color: .indigo, id: "deArrow") { DeArrowSettingsPage() }
+                pageLink(.sponsorBlock)
+                pageLink(.deArrow)
+            } header: {
+                Text("Community")
+            } footer: {
+                Text("Skip sponsored segments and replace clickbait with help from other viewers.")
             }
             Section {
-                pageLink("Parental Controls", icon: AppSymbol.lock, color: .orange, id: "parentalControls") {
-                    ParentalControlsSettingsPage()
-                }
+                pageLink(.parentalControls)
                 #if os(macOS)
-                pageLink("Experimental", icon: AppSymbol.experimental, color: .purple, id: "experimental") {
-                    ExperimentalSettingsPage()
-                }
+                pageLink(.experimental)
                 #endif
-                pageLink("About", icon: AppSymbol.info, color: .gray, id: "about") { AboutSettingsPage() }
+                pageLink(.about)
+            } header: {
+                Text("Privacy and Support")
+            } footer: {
+                Text("Lock these settings with a PIN, control analytics or report a problem.")
             }
         }
         #if os(macOS)
@@ -81,7 +85,7 @@ public struct SettingsView: View {
                 accountLabel {
                     Text(auth.accountName ?? "Unknown")
                         .font(.title3.weight(.semibold))
-                    Text("Channel")
+                    Text("Switch channel or sign out")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -102,53 +106,50 @@ public struct SettingsView: View {
     }
 
     private func accountLabel(@ViewBuilder text: () -> some View) -> some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 14) {
             #if os(tvOS)
-            ChannelAvatarView(url: auth.accountAvatarURL, size: 96)
+            ChannelAvatarView(url: auth.accountAvatarURL, size: 80)
             #else
-            ChannelAvatarView(url: auth.accountAvatarURL, size: 68)
+            ChannelAvatarView(url: auth.accountAvatarURL, size: 54)
             #endif
             VStack(alignment: .leading, spacing: 2) { text() }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
     }
 
-    private func pageLink(
-        _ title: LocalizedStringKey, icon: String, color: Color, id: String,
-        @ViewBuilder page: () -> some View
-    ) -> some View {
+    private func pageLink(_ page: SettingsPage) -> some View {
         NavigationLink {
-            page()
+            page.destination
         } label: {
             Label {
-                Text(title)
+                Text(page.title)
             } icon: {
-                SettingsIconTile(symbol: icon, color: color)
+                SettingsIconTile(page: page, size: Self.iconSize)
             }
         }
-        .accessibilityIdentifier("settings.page.\(id)")
+        .accessibilityIdentifier("settings.page.\(page.rawValue)")
     }
+
+    #if os(tvOS)
+    private static let iconSize: CGFloat = 48
+    #else
+    private static let iconSize: CGFloat = 29
+    #endif
 }
 
 // MARK: - SettingsIconTile
 
 /// White symbol on a colored rounded square, as in the system Settings app.
-private struct SettingsIconTile: View {
-    let symbol: String
-    let color: Color
-
-    #if os(tvOS)
-    private let size: CGFloat = 48
-    #else
-    private let size: CGFloat = 29
-    #endif
+struct SettingsIconTile: View {
+    let page: SettingsPage
+    let size: CGFloat
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(systemName: page.symbol)
             .font(.system(size: size * 0.52, weight: .medium))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(color.gradient, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .background(page.color.gradient, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
     }
 }
 
@@ -195,7 +196,9 @@ struct SectionsSettingsView: View {
                     store.settings.enabledSections.move(fromOffsets: offsets, toOffset: destination)
                 }
             } header: {
-                Text("Visible — drag to reorder")
+                Text("Visible")
+            } footer: {
+                Text("Drag to reorder.")
             }
 
             if !hiddenSections.isEmpty {

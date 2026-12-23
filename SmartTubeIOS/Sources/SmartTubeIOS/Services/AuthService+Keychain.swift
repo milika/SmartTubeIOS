@@ -31,6 +31,7 @@ extension AuthService {
         accountAvatarURL = snap.accountAvatarURL
         sapisid = snap.sapisid
         activePageId = snap.pageId
+        otherAccounts = snap.otherAccounts
         ActiveChannel.shared.set(pageId: snap.pageId)
         // If the stored access token has already expired, clear it so that
         // view observers (e.g. HomeView.task(id: auth.accessToken)) don't fire

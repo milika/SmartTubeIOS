@@ -38,6 +38,10 @@ public final class AuthService {
     public internal(set) var channels: [YouTubeChannel] = []
     /// Selected Brand Account; nil = primary account. Mirrored into ActiveChannel.shared.
     public internal(set) var activePageId: String?
+    /// Other signed-in Google accounts the user can switch to.
+    public internal(set) var otherAccounts: [SavedAccount] = []
+    /// Increases when a sign-in completes, also when another account was already signed in.
+    public internal(set) var completedSignIns = 0
     public var error: Error?
 
     /// Non-nil while waiting for the user to enter the code at youtube.com/activate.
@@ -83,11 +87,11 @@ public final class AuthService {
     // sign-in fails entirely. Removed. The Multilogin path remains blocked.
     var scope =
         "openid http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content https://www.googleapis.com/auth/youtube"
-    private var tokenRefreshTask: Task<Void, Never>?
+    var tokenRefreshTask: Task<Void, Never>?
 
     // State persisted across foreground/background transitions so that the
     // poll loop can be restarted without re-requesting a device code.
-    private var currentDeviceCode: String?
+    var currentDeviceCode: String?
     private var currentInterval: TimeInterval = 5
     private var currentCreds: YouTubeClientCredentials?
     private var isSigningIn: Bool = false
@@ -197,7 +201,6 @@ public final class AuthService {
 
     /// Call when the app returns to the foreground while a sign-in is in progress.
     public func handleForeground() {
-        guard !isSignedIn, accessToken == nil else { return }
         guard let pending = pendingActivation, pending.expiresAt > Date() else { return }
         guard let deviceCode = currentDeviceCode, let creds = currentCreds else { return }
         authLog.notice("handleForeground() — restarting poll immediately")
@@ -227,6 +230,7 @@ public final class AuthService {
         }
     }
 
+    /// Signs the active account out. If other accounts are signed in, the first becomes active.
     public func signOut() {
         pollTask?.cancel()
         pollTask = nil
@@ -241,7 +245,12 @@ public final class AuthService {
         resetChannels()
         isSignedIn = false
         pendingActivation = nil
-        clearKeychain()
+        if let next = otherAccounts.first {
+            makeActive(next)
+            loadActiveAccount()
+        } else {
+            clearKeychain()
+        }
     }
 
     /// Clears the in-memory auth session without touching the keychain.
@@ -270,6 +279,7 @@ public final class AuthService {
     /// TOSPlayerIOSUITests' skip message for the full root cause).
     public func clearAllForTest() {
         clearSession()
+        otherAccounts = []
         clearKeychain()
         // Wipe both cookie stores (URLSession's binarycookies + WKWebView's
         // origin index). Without this, the IFrame would still see stale

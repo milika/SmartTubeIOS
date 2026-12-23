@@ -32,6 +32,8 @@ public actor TokenManager {
         public let sapisid: String?
         /// Selected Brand Account (nil = primary account).
         public let pageId: String?
+        /// Signed-in Google accounts other than the active one.
+        public let otherAccounts: [SavedAccount]
     }
 
     // MARK: - State
@@ -82,7 +84,9 @@ public actor TokenManager {
             accountAvatarURL: Self.kcGet(service: keychainService, key: "st_avatar_url")
                 .flatMap(URL.init(string:)),
             sapisid: Self.kcGet(service: keychainService, key: "st_sapisid"),
-            pageId: Self.kcGet(service: keychainService, key: "st_page_id")
+            pageId: Self.kcGet(service: keychainService, key: "st_page_id"),
+            otherAccounts: Self.kcGet(service: keychainService, key: "st_other_accounts")
+                .flatMap { try? JSONDecoder().decode([SavedAccount].self, from: Data($0.utf8)) } ?? []
         )
         initialSnapshot = snap
         accessToken = snap.accessToken
@@ -134,6 +138,11 @@ public actor TokenManager {
         Self.kcSet(service: service, key: "st_page_id", value: value)
     }
 
+    public func setOtherAccounts(_ accounts: [SavedAccount]) {
+        let json = (try? JSONEncoder().encode(accounts)).map { String(decoding: $0, as: UTF8.self) }
+        Self.kcSet(service: service, key: "st_other_accounts", value: accounts.isEmpty ? nil : json)
+    }
+
     public func clearToken() {
         accessToken = nil
         refreshToken = nil
@@ -161,6 +170,7 @@ public actor TokenManager {
         for key in [
             "st_access_token", "st_refresh_token", "st_token_expiry",
             "st_account_name", "st_avatar_url", "st_sapisid", "st_page_id",
+            "st_other_accounts",
         ] {
             Self.kcDelete(service: service, key: key)
         }

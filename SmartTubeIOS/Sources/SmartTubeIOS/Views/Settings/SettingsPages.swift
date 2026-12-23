@@ -72,7 +72,7 @@ enum SettingsPage: String {
 private struct SettingsPageForm<Content: View>: View {
     let page: SettingsPage
     @ViewBuilder let content: Content
-    @State private var showTips = false
+    @State private var showInfo = false
 
     var body: some View {
         Form {
@@ -82,11 +82,17 @@ private struct SettingsPageForm<Content: View>: View {
                         .accessibilityHidden(true)
                     Text(page.title)
                         .font(.title2.weight(.bold))
-                    Text(page.summary)
-                        .foregroundStyle(.secondary)
-                    Button("Learn More") { showTips = true }
-                        .buttonStyle(.borderless)
-                        .accessibilityIdentifier("settings.learnMoreButton")
+                    // One button, so "Learn more..." wraps as part of the description.
+                    Button {
+                        showInfo = true
+                    } label: {
+                        (Text(page.summary).foregroundStyle(.secondary)
+                            + Text(verbatim: " ")
+                            + Text("Learn more...").foregroundStyle(.tint))
+                            .multilineTextAlignment(.leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings.learnMoreButton")
                 }
                 .padding(.vertical, 8)
             }
@@ -95,7 +101,7 @@ private struct SettingsPageForm<Content: View>: View {
         #if os(macOS)
         .formStyle(.grouped)
         #endif
-        .sheet(isPresented: $showTips) { SettingsTipsView(page: page) }
+        .sheet(isPresented: $showInfo) { SettingsPageInfoView(page: page) }
         .navigationTitle(page.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

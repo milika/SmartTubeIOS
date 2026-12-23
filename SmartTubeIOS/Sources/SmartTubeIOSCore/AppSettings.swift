@@ -216,9 +216,15 @@ public struct AppSettings: Codable {
 
     // MARK: Types
 
-    /// Range and step of the default playback speed in Settings.
-    public static let playbackSpeedRange: ClosedRange<Double> = 0.25...5
-    public static let playbackSpeedStep: Double = 0.25
+    /// Speeds offered for the default playback speed in Settings, in ascending order.
+    public static let playbackSpeedStops: [Double] = [0.25, 0.5, 1, 1.5, 2, 3, 5]
+
+    /// Index of the stop closest to `speed`, which can be any speed picked in the player.
+    public static func nearestPlaybackSpeedStop(to speed: Double) -> Int {
+        playbackSpeedStops.indices.min {
+            abs(playbackSpeedStops[$0] - speed) < abs(playbackSpeedStops[$1] - speed)
+        } ?? 0
+    }
 
     /// Speeds offered in the player menus.
     public static let availableSpeeds: [Double] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]

@@ -68,27 +68,34 @@ enum SettingsPage: String {
     }
 }
 
-/// Shared layout of a settings page: icon and title, then the page's sections.
+/// Shared layout of a settings page: title card, then the page's sections.
 private struct SettingsPageForm<Content: View>: View {
     let page: SettingsPage
     @ViewBuilder let content: Content
+    @State private var showTips = false
 
     var body: some View {
         Form {
             Section {
-                HStack(spacing: 14) {
-                    SettingsIconTile(page: page, size: 54)
+                VStack(alignment: .leading, spacing: 8) {
+                    SettingsIconTile(page: page, size: 60)
                         .accessibilityHidden(true)
                     Text(page.title)
                         .font(.title2.weight(.bold))
+                    Text(page.summary)
+                        .foregroundStyle(.secondary)
+                    Button("Learn More") { showTips = true }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("settings.learnMoreButton")
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 8)
             }
             content
         }
         #if os(macOS)
         .formStyle(.grouped)
         #endif
+        .sheet(isPresented: $showTips) { SettingsTipsView(page: page) }
         .navigationTitle(page.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -193,50 +200,87 @@ struct PlayerSettingsPage: View {
                 if store.settings.endOfVideoAction == .autoplay {
                     Toggle("Shuffle", isOn: $store.settings.shuffleEnabled)
                 }
-                Toggle("Background Playback", isOn: $store.settings.backgroundPlaybackEnabled)
             } header: {
                 Text("Repeat and Autoplay")
+            }
+            Section {
+                Toggle("Background Playback", isOn: $store.settings.backgroundPlaybackEnabled)
+            } header: {
+                Text("Background")
+            } footer: {
+                #if os(iOS)
+                Text(
+                    "Keeps audio playing when you leave the app or lock the screen. YouTube's embedded player may still stop."
+                )
+                #else
+                Text("Keeps audio playing when you leave the app.")
+                #endif
             }
         }
     }
 }
 
-/// Slider for the default speed; a picker on tvOS, which has no Slider.
+/// Slider over a few fixed speeds; a picker on tvOS, which has no Slider.
 private struct PlaybackSpeedControl: View {
     @Binding var speed: Double
 
-    private let range = AppSettings.playbackSpeedRange
-    private let step = AppSettings.playbackSpeedStep
+    private let stops = AppSettings.playbackSpeedStops
 
     var body: some View {
         #if os(tvOS)
         Picker("Playback Speed", selection: $speed) {
-            ForEach(Array(stride(from: range.lowerBound, through: range.upperBound, by: step)), id: \.self) { value in
+            // A speed picked in the player may not be one of the stops.
+            ForEach(stops.contains(speed) ? stops : (stops + [speed]).sorted(), id: \.self) { value in
                 Text(label(for: value)).tag(value)
             }
         }
         #else
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Playback Speed")
                 Spacer()
                 Text(label(for: speed))
-                    .foregroundStyle(.secondary)
+                    .font(.title3.weight(.semibold))
                     .monospacedDigit()
             }
-            Slider(value: $speed, in: range, step: step) {
+            Slider(value: stopIndex, in: 0...Double(stops.count - 1), step: 1) {
                 Text("Playback Speed")
-            } minimumValueLabel: {
-                Text(label(for: range.lowerBound)).font(.caption)
-            } maximumValueLabel: {
-                Text(label(for: range.upperBound)).font(.caption)
             }
             .labelsHidden()
             .accessibilityValue(label(for: speed))
             .accessibilityIdentifier("settings.playbackSpeedSlider")
+            stopLabels
         }
+        .padding(.vertical, 4)
         #endif
     }
+
+    #if !os(tvOS)
+    /// The stops are evenly spaced on the slider, so it moves over their indices.
+    private var stopIndex: Binding<Double> {
+        Binding(
+            get: { Double(AppSettings.nearestPlaybackSpeedStop(to: speed)) },
+            set: { speed = stops[Int($0.rounded())] }
+        )
+    }
+
+    /// One label under each stop. The fixed width keeps the outer labels under the
+    /// thumb, which stops half its width before the end of the track.
+    private var stopLabels: some View {
+        HStack(spacing: 0) {
+            ForEach(stops, id: \.self) { stop in
+                if stop != stops.first { Spacer(minLength: 0) }
+                Text(label(for: stop))
+                    .font(.caption2.weight(stop == speed ? .bold : .regular))
+                    .foregroundStyle(stop == speed ? .primary : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: 32)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+    #endif
 
     private func label(for speed: Double) -> String {
         String(format: "%.3g\u{d7}", speed)

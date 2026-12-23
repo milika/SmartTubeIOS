@@ -29,3 +29,18 @@ struct EndOfVideoActionTests {
         #expect(settings.endOfVideoAction == .nothing)
     }
 }
+
+@Suite("Playback speed stops")
+struct PlaybackSpeedStopTests {
+
+    @Test("every stop maps to itself", arguments: AppSettings.playbackSpeedStops)
+    func stopMapsToItself(speed: Double) {
+        #expect(AppSettings.playbackSpeedStops[AppSettings.nearestPlaybackSpeedStop(to: speed)] == speed)
+    }
+
+    @Test("other speeds map to the closest stop")
+    func otherSpeeds() {
+        #expect(AppSettings.playbackSpeedStops[AppSettings.nearestPlaybackSpeedStop(to: 1.1)] == 1)
+        #expect(AppSettings.playbackSpeedStops[AppSettings.nearestPlaybackSpeedStop(to: 10)] == 5)
+    }
+}

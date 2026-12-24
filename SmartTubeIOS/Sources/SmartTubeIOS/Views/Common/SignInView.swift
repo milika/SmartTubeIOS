@@ -9,13 +9,17 @@ import AppKit
 // MARK: - SignInView
 //
 // Google Device Authorization Grant sign-in UI (mirrors Android's equivalent).
-// No browser redirect — the user enters a short code at youtube.com/activate.
+// iOS opens Google's page in a Safari popup with the code filled in, and closes it once
+// AuthService has the token. A QR code remains available for signing in on another device.
 
 public struct SignInView: View {
     @Environment(AuthService.self) private var auth
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @State private var showError = false
+    #if os(iOS)
+    @State private var webSession = WebSignInSession()
+    @State private var didAutoOpen = false
+    #endif
 
     public init() {}
 
@@ -56,8 +60,22 @@ public struct SignInView: View {
         .task {
             await auth.beginSignIn()
         }
+        #if os(iOS)
+        .onChange(of: auth.pendingActivation?.userCode) { _, _ in
+            // The code was used, denied, cancelled or replaced, so an open popup is stale.
+            webSession.cancel()
+            if let info = auth.pendingActivation, !didAutoOpen {
+                didAutoOpen = true
+                openActivationPage(info: info)
+            }
+        }
+        #endif
         .onChange(of: auth.isSignedIn) { _, signedIn in
-            if signedIn { dismiss() }
+            guard signedIn else { return }
+            #if os(iOS)
+            webSession.cancel()
+            #endif
+            dismiss()
         }
         #endif
     }
@@ -157,7 +175,7 @@ public struct SignInView: View {
 
             // Right column: QR code
             VStack(spacing: 16) {
-                QRCodeView(content: activationQRURL(info: info))
+                QRCodeView(content: info.prefilledURL.absoluteString)
                     .frame(width: 280, height: 280)
                     .padding(16)
                     .background(.white)
@@ -186,34 +204,25 @@ public struct SignInView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - Activation code screen
+    // MARK: - Activation screen
 
-    /// Builds the URL that Google accepts to auto-fill the user code:
-    /// https://www.google.com/device?user_code=XXXX-XXXX
-    private func activationQRURL(info: AuthService.ActivationInfo) -> String {
-        guard var components = URLComponents(url: info.verificationURL, resolvingAgainstBaseURL: false) else {
-            return info.verificationURL.absoluteString
+    #if !os(tvOS)
+    /// Opens the activation page with the code filled in, in Safari rather than the default
+    /// browser: other browsers may not keep the user's Google session.
+    private func openActivationPage(info: AuthService.ActivationInfo) {
+        #if os(iOS)
+        webSession.start(url: info.prefilledURL)
+        #elseif os(macOS)
+        // Not ASWebAuthenticationSession: on macOS it uses the default browser, and it
+        // crashed here when the user closed Safari.
+        let workspace = NSWorkspace.shared
+        guard let safari = workspace.urlForApplication(withBundleIdentifier: "com.apple.Safari") else {
+            workspace.open(info.prefilledURL)
+            return
         }
-        let existing = components.queryItems ?? []
-        components.queryItems = existing + [URLQueryItem(name: "user_code", value: info.userCode)]
-        return components.url?.absoluteString ?? info.verificationURL.absoluteString
+        workspace.open([info.prefilledURL], withApplicationAt: safari, configuration: NSWorkspace.OpenConfiguration())
+        #endif
     }
-
-    #if os(macOS)
-    /// Opens the activation URL in the system default browser.
-    ///
-    /// `ASWebAuthenticationSession` was tried here but crashes reliably on macOS
-    /// when the user closes Safari: the SafariLaunchAgent XPC teardown fires on a
-    /// non-main thread and AppKit's sheet dismissal path calls `dispatch_assert_queue`
-    /// against the main queue → `_dispatch_assert_queue_fail`.  Since Device
-    /// Authorization Grant never needs a redirect callback, a plain browser open is
-    /// both simpler and crash-free.
-    @MainActor
-    private func openActivationPageMac(info: AuthService.ActivationInfo) {
-        guard let url = URL(string: activationQRURL(info: info)) else { return }
-        NSWorkspace.shared.open(url)
-    }
-    #endif
 
     private func activationView(info: AuthService.ActivationInfo) -> some View {
         ScrollView {
@@ -225,7 +234,7 @@ public struct SignInView: View {
                     .foregroundStyle(.red)
 
                 VStack(spacing: 6) {
-                    Text("Activate SmartTube")
+                    Text("Sign in to SmartTube")
                         .font(.title2).fontWeight(.bold)
                     Text(
                         "On this device, tap the button below — the sign-in page opens with your code already filled in."
@@ -235,70 +244,21 @@ public struct SignInView: View {
                     .multilineTextAlignment(.center)
                 }
 
-                // Primary CTA: opens the activation URL with user_code pre-filled.
-                // On macOS use ASWebAuthenticationSession so the page opens in an
-                // in-app browser sheet rather than the external default browser.
                 Button {
-                    #if os(macOS)
-                    openActivationPageMac(info: info)
-                    #else
-                    openURL(URL(string: activationQRURL(info: info)) ?? info.verificationURL)
-                    #endif
+                    openActivationPage(info: info)
                 } label: {
-                    Label("Open Activation Page", systemImage: "arrow.up.right")
+                    Text("Sign in with Google")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
 
-                // ── Or: scan from another device ────────────────────────────
-                HStack(spacing: 8) {
-                    Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
-                    Text("Or scan from another device")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                    Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
+                #if os(iOS)
+                Button("Use a different account") {
+                    webSession.start(url: info.prefilledURL, ephemeral: true)
                 }
-
-                // QR code — scan to open the activation URL with code pre-filled
-                QRCodeView(content: activationQRURL(info: info))
-                    .frame(width: 180, height: 180)
-                    .padding(8)
-                    .background(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-
-                Text("Scan to open activation page")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                // User code box
-                Text(info.userCode)
-                    .font(.system(size: 42, weight: .bold, design: .monospaced))
-                    .tracking(6)
-                    .padding(.vertical, 20)
-                    .padding(.horizontal, 32)
-                    .background(Color.secondary.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                Button {
-                    #if os(iOS)
-                    UIPasteboard.general.string = info.userCode
-                    #elseif os(macOS)
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(info.userCode, forType: .string)
-                    #endif
-                } label: {
-                    Label("Copy Code", systemImage: AppSymbol.copyDoc)
-                }
-                .buttonStyle(.bordered)
-
-                // Countdown
-                CountdownView(expiresAt: info.expiresAt) {
-                    // Code expired — restart
-                    Task { await auth.beginSignIn() }
-                }
+                .font(.subheadline)
+                #endif
 
                 VStack(spacing: 8) {
                     ProgressView()
@@ -306,21 +266,55 @@ public struct SignInView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.top, 8)
 
-                Button(role: .cancel) {
-                    auth.cancelSignIn()
-                } label: {
-                    Text("Use a different account")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                DisclosureGroup("Or scan from another device") {
+                    otherDeviceView(info: info)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 16)
                 }
+                .font(.subheadline)
+
+                // Outside the disclosure group: it also renews an expired code.
+                CountdownView(expiresAt: info.expiresAt) {
+                    Task { await auth.beginSignIn() }
+                }
+                .id(info.userCode)
 
                 Spacer(minLength: 20)
             }
             .padding()
         }
     }
+
+    /// QR code and typed code, for signing in from a second device.
+    private func otherDeviceView(info: AuthService.ActivationInfo) -> some View {
+        VStack(spacing: 20) {
+            QRCodeView(content: info.prefilledURL.absoluteString)
+                .frame(width: 180, height: 180)
+                .padding(8)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            Text(info.userCode)
+                .font(.system(size: 34, weight: .bold, design: .monospaced))
+                .tracking(4)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+
+            Button {
+                #if os(iOS)
+                UIPasteboard.general.string = info.userCode
+                #elseif os(macOS)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(info.userCode, forType: .string)
+                #endif
+            } label: {
+                Label("Copy Code", systemImage: AppSymbol.copyDoc)
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+    #endif
 }
 
 // MARK: - QRCodeView

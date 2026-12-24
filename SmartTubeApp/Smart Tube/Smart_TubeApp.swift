@@ -12,6 +12,7 @@ struct SmartTubeTVApp: App {
     // Declared without default values so that init() can call FirebaseApp.configure()
     // before any of these objects are instantiated.
     @State private var api: InnerTubeAPI
+    @Environment(\.scenePhase) private var scenePhase
     @State private var authService: AuthService
     @State private var browseViewModel: BrowseViewModel
     @State private var settingsStore: SettingsStore
@@ -57,6 +58,9 @@ struct SmartTubeTVApp: App {
                 #if ENABLE_DOWNLOADS
                 .environment(cardDownloadService)
                 #endif
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { Task { await authService.refreshIfNeeded() } }
+                }
                 .onChange(of: authService.accessToken, initial: true) { _, newToken in
                     Task {
                         await api.setAuthToken(newToken)

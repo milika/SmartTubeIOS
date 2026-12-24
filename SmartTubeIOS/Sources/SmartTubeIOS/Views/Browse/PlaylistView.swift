@@ -39,6 +39,7 @@ public struct PlaylistView: View {
                 content
             }
         }
+        .pageBackground()
         .navigationTitle(playlistTitle)
         .toolbar {
             if playlistId == CurrentQueueStore.playlistID {

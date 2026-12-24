@@ -120,10 +120,10 @@ enum AppSection: String, CaseIterable, Identifiable {
     @MainActor @ViewBuilder
     func destination(api: InnerTubeAPI) -> some View {
         switch self {
-        case .home: HomeView(api: api)
-        case .search: SearchView()
-        case .library: LibraryView()
-        case .settings: SettingsView()
+        case .home: HomeView(api: api).pageBackground()
+        case .search: SearchView().pageBackground()
+        case .library: LibraryView().pageBackground()
+        case .settings: SettingsView().pageBackground(grouped: true)
         }
     }
 }

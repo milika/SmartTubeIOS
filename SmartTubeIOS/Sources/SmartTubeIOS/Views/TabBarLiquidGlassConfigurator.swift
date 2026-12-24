@@ -33,6 +33,7 @@ struct TabBarLiquidGlassConfigurator: UIViewRepresentable {
             let appearance = UITabBarAppearance()
             if disableLiquidGlass {
                 appearance.configureWithOpaqueBackground()
+                appearance.backgroundColor = .page(light: .systemBackground)
             } else {
                 appearance.configureWithDefaultBackground()
             }

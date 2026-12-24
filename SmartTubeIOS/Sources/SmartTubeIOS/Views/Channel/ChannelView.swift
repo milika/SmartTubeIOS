@@ -43,6 +43,7 @@ public struct ChannelView: View {
                 content
             }
         }
+        .pageBackground()
         .navigationTitle(vm.channel?.title ?? "Channel")
         .onAppear { vm.load(channelId: channelId) }
         .task(id: vm.channel?.id) {
@@ -294,7 +295,6 @@ public struct ChannelView: View {
             }
         }
         .padding()
-        .background(.background)
         .accessibilityIdentifier("channel.header")
     }
 

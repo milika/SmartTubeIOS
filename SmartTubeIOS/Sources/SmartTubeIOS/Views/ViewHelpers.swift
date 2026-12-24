@@ -1,6 +1,10 @@
 import SmartTubeIOSCore
 import SwiftUI
 
+#if os(iOS)
+import UIKit
+#endif
+
 // MARK: - ShortsPresentation
 //
 // Shared Identifiable wrapper used by BrowseView and ChannelView to present
@@ -139,6 +143,35 @@ struct DownloadAlertItem: Identifiable {
     let id = UUID()
     let title: String
     let message: String
+}
+
+// MARK: - Page background
+
+#if os(iOS)
+extension UIColor {
+    /// Background of the app's pages: very dark gray instead of black in dark mode, and
+    /// `light` in light mode.
+    static func page(light: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.06, alpha: 1) : light }
+    }
+}
+#endif
+
+extension View {
+    /// Page background for a tab or a page opened from one. `grouped` is for forms and
+    /// inset lists, which are gray in light mode. Other platforms keep the system's.
+    func pageBackground(grouped: Bool = false) -> some View {
+        #if os(iOS)
+        scrollContentBackground(.hidden)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                Color(uiColor: .page(light: grouped ? .systemGroupedBackground : .systemBackground))
+                    .ignoresSafeArea()
+            }
+        #else
+        self
+        #endif
+    }
 }
 
 // MARK: - Video card background

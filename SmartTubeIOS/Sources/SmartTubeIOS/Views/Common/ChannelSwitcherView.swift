@@ -38,6 +38,7 @@ struct ChannelSwitcherView: View {
                 }
             }
         }
+        .pageBackground(grouped: true)
         .navigationTitle("Channel")
         .sheet(isPresented: $showSignIn) { SignInView() }
         .task(id: auth.isSignedIn) {

@@ -15,7 +15,7 @@ struct ShortsMosaic: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
 
-    private let gap: CGFloat = 2
+    private let gap: CGFloat = 8
     private let cornerRadius: CGFloat = 14
 
     private var columns: Int {

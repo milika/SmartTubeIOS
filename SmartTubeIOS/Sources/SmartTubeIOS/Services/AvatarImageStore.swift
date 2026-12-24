@@ -59,8 +59,9 @@ final class AvatarImageStore {
     func load(_ url: URL) async -> CGImage? {
         if let image = image(for: url) { return image }
         if let download = downloads[url] {
-            _ = await download.value
-            return image(for: url)
+            // The caller that started the download may not have saved it yet.
+            let data = await download.value
+            return image(for: url) ?? data.flatMap { remember($0, for: url) }
         }
         let download = Task { await Self.download(url) }
         downloads[url] = download

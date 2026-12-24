@@ -29,7 +29,7 @@ struct ChannelSwitcherView: View {
                 List {
                     accountHeader
                     channelsSection
-                    accountsSection
+                    if !auth.otherAccounts.isEmpty { accountsSection }
                     Section {
                         Button("Sign Out", role: .destructive) {
                             auth.signOut()
@@ -87,6 +87,13 @@ struct ChannelSwitcherView: View {
                 Text("Could not load the channels of this account.")
                     .foregroundStyle(.secondary)
             }
+            Button {
+                showSignIn = true
+            } label: {
+                Label("Add Account", systemImage: AppSymbol.addAccount)
+            }
+            .accessibilityIdentifier("settings.addAccountButton")
+            .disabled(switchingAccountID != nil)
         } header: {
             Text("Channels")
         }
@@ -97,12 +104,6 @@ struct ChannelSwitcherView: View {
             ForEach(auth.otherAccounts) { account in
                 accountRow(account)
             }
-            Button {
-                showSignIn = true
-            } label: {
-                Label("Add Account", systemImage: AppSymbol.addAccount)
-            }
-            .accessibilityIdentifier("settings.addAccountButton")
         } header: {
             Text("Accounts")
         }

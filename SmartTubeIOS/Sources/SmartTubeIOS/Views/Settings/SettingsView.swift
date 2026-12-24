@@ -148,24 +148,43 @@ struct SettingsIconTile: View {
         switch page.icon {
         case .symbol(let name, let color):
             tile(color) {
-                Image(systemName: name)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(frosted)
+                glass(Image(systemName: name).resizable().scaledToFit())
                     .frame(width: size * 0.54, height: size * 0.54)
             }
         case .logo(let logo, let color):
             tile(color) {
-                logo
-                    .fill(frosted, style: FillStyle(eoFill: true))
+                glass(logo.fill(style: FillStyle(eoFill: true)))
                     .frame(width: size * 0.6, height: size * 0.6)
             }
         }
     }
 
-    /// Lets the tile's color through toward the bottom, like the glass layers of system icons.
-    private var frosted: LinearGradient {
-        LinearGradient(colors: [.white, .white.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+    /// Makes a symbol look like the glass layers of system icons: the tile's color shows
+    /// through it and its edges catch light. Drawn, because `glassEffect` needs a `Shape`
+    /// and symbols are not shapes.
+    private func glass(_ symbol: some View) -> some View {
+        let edge = max(0.5, size * 0.014)
+        return
+            symbol
+            .foregroundStyle(
+                LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+            )
+            .overlay { edgeLight(on: symbol, offset: edge).opacity(0.9) }
+            .overlay { edgeLight(on: symbol, offset: -edge).opacity(0.45) }
+    }
+
+    /// White where `symbol` is not covered by a copy of itself moved diagonally by `offset`:
+    /// the top left edges, or the bottom right ones if `offset` is negative.
+    private func edgeLight(on symbol: some View, offset: CGFloat) -> some View {
+        symbol
+            .foregroundStyle(.white)
+            .overlay {
+                symbol
+                    .foregroundStyle(.white)
+                    .offset(x: offset, y: offset)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
     }
 
     @ViewBuilder
@@ -176,11 +195,11 @@ struct SettingsIconTile: View {
         // Liquid Glass needs the iOS 26 SDK (Xcode 26, Swift 6.2).
         #if compiler(>=6.2)
         if #available(iOS 26.0, macOS 26.0, tvOS 26.0, *), !store.settings.disableLiquidGlass {
-            // The glass is the tile itself, so nothing shows around it. The color is behind
-            // the glass, not its tint: tinted glass was gray for a moment when the app reopened.
+            // The glass is the tile itself, so nothing shows around it. The color behind it
+            // shows while the system redraws the glass, which is gray when the app reopens.
             content
-                .glassEffect(.clear, in: shape)
-                .background(color.gradient, in: shape)
+                .glassEffect(.regular.tint(color), in: shape)
+                .background(color, in: shape)
         } else {
             content.background(color.gradient, in: shape).raised(in: shape, size: size)
         }

@@ -134,7 +134,6 @@ public struct PlaylistView: View {
                             }
                             .onAppear { vm.loadMoreIfNeeded(lastVideo: video) }
                         #endif
-                        Divider().padding(.horizontal)
                     }
                     if vm.isLoading {
                         ProgressView().frame(maxWidth: .infinity).padding()

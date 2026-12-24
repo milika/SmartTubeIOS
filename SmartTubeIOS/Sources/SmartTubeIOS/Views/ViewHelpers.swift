@@ -117,6 +117,25 @@ struct DownloadAlertItem: Identifiable {
     let message: String
 }
 
+// MARK: - Video card background
+
+extension View {
+    /// Rounded surface that sets a video card apart from the page and its neighbors.
+    func videoCardBackground() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return
+            background {
+                #if os(tvOS)
+                Color.secondary.opacity(0.15)
+                #else
+                Rectangle().fill(.background.secondary)
+                #endif
+            }
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(Color.primary.opacity(0.08)) }
+    }
+}
+
 // MARK: - Raised icons
 
 extension View {
@@ -177,6 +196,7 @@ enum AppSymbol {
     // MARK: - Status / info
     static let warning = "exclamationmark.triangle.fill"
     static let clock = "clock"
+    static let views = "eye.fill"
     static let questionCircle = "questionmark.circle"
     static let qrcode = "qrcode"
     static let colorSwatch = "circle.fill"

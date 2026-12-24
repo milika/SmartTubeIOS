@@ -177,7 +177,6 @@ public struct ChannelView: View {
                             .onAppear {
                                 if video.id == vm.videos.last?.id { vm.loadMore() }
                             }
-                        Divider().padding(.horizontal)
                     }
                 }
             } else {

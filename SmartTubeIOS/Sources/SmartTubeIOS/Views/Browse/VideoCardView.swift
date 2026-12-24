@@ -421,7 +421,7 @@ public struct VideoCardView: View {
     // MARK: Grid layout (default)
 
     private var gridLayout: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             Color.clear
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(thumbnailView.clipped())
@@ -430,7 +430,6 @@ public struct VideoCardView: View {
                         watchProgressBar(progress)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .bottomTrailing) {
                     let dur = video.formattedDuration
                     if !dur.isEmpty { durationBadge(dur) }
@@ -445,33 +444,21 @@ public struct VideoCardView: View {
                     if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
                 }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(displayTitle)
-                    .font(.subheadline.weight(.medium))
+            VStack(alignment: .leading, spacing: 8) {
+                titleText
                     .lineLimit(2, reservesSpace: true)
-                    .accessibilityIdentifier("video.card.title")
-                Text(video.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .onTapGesture {
-                        guard let channelId = video.channelId, !channelId.isEmpty else { return }
-                        NotificationCenter.default.post(
-                            name: .openChannel,
-                            object: nil,
-                            userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
-                        )
+                if hasDetails {
+                    Divider()
+                    // Both rows keep their space when empty, so the cards of a row line up.
+                    VStack(alignment: .leading, spacing: 4) {
+                        channelLabel
+                        viewCountLabel
                     }
-                    .accessibilityIdentifier("video.card.channelName")
-                HStack(spacing: 4) {
-                    let vc = video.formattedViewCount
-                    if !vc.isEmpty { Text(vc) }
                 }
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 2)
+            .padding(10)
         }
+        .videoCardBackground()
         // #153: without an explicit content shape, SwiftUI's default hit-test area for this
         // compound view can leave gaps (the VStack spacing, padding) untappable — invisible on
         // iOS/tvOS where touches are more forgiving, but very noticeable with a precise mouse
@@ -491,7 +478,7 @@ public struct VideoCardView: View {
                         watchProgressBar(progress)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
                     let dur = video.formattedDuration
                     if !dur.isEmpty { durationBadge(dur) }
@@ -502,36 +489,72 @@ public struct VideoCardView: View {
                 .overlay(alignment: .topTrailing) {
                     if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
                 }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(displayTitle)
-                    .font(.subheadline)
+            VStack(alignment: .leading, spacing: 6) {
+                titleText
                     .lineLimit(2)
-                    .accessibilityIdentifier("video.card.title")
-                Text(video.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .onTapGesture {
-                        guard let channelId = video.channelId, !channelId.isEmpty else { return }
-                        NotificationCenter.default.post(
-                            name: .openChannel,
-                            object: nil,
-                            userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
-                        )
+                if hasDetails {
+                    Divider()
+                    HStack(spacing: 8) {
+                        channelLabel
+                        Spacer(minLength: 0)
+                        viewCountLabel
+                            .layoutPriority(1)
                     }
-                    .accessibilityIdentifier("video.card.channelName")
-                let vc = video.formattedViewCount
-                if !vc.isEmpty {
-                    Text(vc)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(8)
+        .videoCardBackground()
         .contentShape(Rectangle())  // #153: see gridLayout's doc comment
     }
 
     // MARK: Shared
+
+    private var titleText: some View {
+        Text(displayTitle)
+            .font(.subheadline.weight(.semibold))
+            .accessibilityIdentifier("video.card.title")
+    }
+
+    /// Playlist cards have neither a channel nor a view count.
+    private var hasDetails: Bool {
+        !video.channelTitle.isEmpty || !video.formattedViewCount.isEmpty
+    }
+
+    private var channelLabel: some View {
+        detailLabel(AppSymbol.channel, video.channelTitle)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard let channelId = video.channelId, !channelId.isEmpty else { return }
+                NotificationCenter.default.post(
+                    name: .openChannel,
+                    object: nil,
+                    userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
+                )
+            }
+            .accessibilityIdentifier("video.card.channelName")
+    }
+
+    private var viewCountLabel: some View {
+        detailLabel(AppSymbol.views, video.formattedViewCount)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    /// Invisible, but still takes up its line, when `text` is empty.
+    private func detailLabel(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            Text(text.isEmpty ? " " : text)
+                .lineLimit(1)
+        }
+        .opacity(text.isEmpty ? 0 : 1)
+    }
 
     /// Returns the DeArrow thumbnail URL if the feature is enabled and a timestamp is available.
     private var deArrowThumbnailURL: URL? {
@@ -641,8 +664,8 @@ public struct VideoCardView: View {
             .padding(.vertical, 2)
             .background(.black.opacity(0.75))
             .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .padding(4)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .padding(6)
     }
 
     private var uploadDateLabel: String? {
@@ -699,8 +722,8 @@ public struct VideoCardView: View {
             .padding(.vertical, 2)
             .background(.red)
             .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .padding(4)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .padding(6)
     }
 
     /// #39: shown when this video was saved to Watch Later via this app. See
@@ -713,7 +736,7 @@ public struct VideoCardView: View {
             .background(.black.opacity(0.75))
             .foregroundStyle(.white)
             .clipShape(Circle())
-            .padding(4)
+            .padding(6)
             .accessibilityLabel(Text("Saved to Watch Later", bundle: .module))
     }
 }

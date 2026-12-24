@@ -233,7 +233,6 @@ struct VideoGridSection: View {
                             if video.id == videos.last?.id { loadMore?() }
                         }
                     #endif
-                    Divider().padding(.horizontal)
                 }
             }
             #if os(tvOS)

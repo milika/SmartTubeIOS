@@ -17,6 +17,8 @@ struct ShortsMosaic: View {
 
     private let gap: CGFloat = 8
     private let cornerRadius: CGFloat = 14
+    /// Shorter than the 9:16 thumbnails, which lose a little at the top and bottom.
+    private let cardAspectRatio: CGFloat = 2 / 3
 
     private var columns: Int {
         #if os(iOS)
@@ -39,7 +41,7 @@ struct ShortsMosaic: View {
 
     private func cell(_ index: Int) -> some View {
         Color.clear
-            .aspectRatio(9 / 16, contentMode: .fit)
+            .aspectRatio(cardAspectRatio, contentMode: .fit)
             .overlay {
                 if index < shorts.count {
                     let short = shorts[index]

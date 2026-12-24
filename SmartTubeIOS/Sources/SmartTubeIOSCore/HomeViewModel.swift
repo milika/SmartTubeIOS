@@ -350,6 +350,13 @@ public final class HomeViewModel {
         }
     }
 
+    /// Loads the next page of a feed that shows videos and Shorts together. The subscriptions
+    /// page brings its own Shorts, so only the separate Shorts search is paged on top.
+    public func loadMoreWithShorts() {
+        loadMoreMerged()
+        if shortsNextPageToken != nil { loadNextShortsPage() }
+    }
+
     /// Called by the view when the user scrolls to the last card in the Shorts row.
     /// Loads the next page unconditionally — no minimum-count threshold — so the row
     /// grows on demand as the user scrolls past the already-loaded cards.
@@ -404,8 +411,10 @@ public final class HomeViewModel {
             }
         }
         // Phase 2: one subs page when search is exhausted or returned nothing new.
+        // Not while `loadMore` fetches the same page: its videos would be missing from the feed.
         if let idx = sections.firstIndex(where: { $0.section.type == .subscriptions }),
-            let token = sections[idx].nextPageToken
+            let token = sections[idx].nextPageToken,
+            !sections[idx].isLoadingMore
         {
             homeLog.notice("fetchOneShortsPage subs: fetching token=\(String(token.prefix(16)))\u{2026}")
             let more = await Self.fetchMoreVideos(type: .subscriptions, token: token, api: api)

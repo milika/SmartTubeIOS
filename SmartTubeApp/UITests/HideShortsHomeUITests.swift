@@ -59,7 +59,7 @@ final class HideShortsHomeUITests: XCTestCase {
 
     /// When `hideShorts` is **true**:
     ///   • No Short cards (value == "short") appear in the regular video grid.
-    ///   • The dedicated Shorts row (`home.shortsRow`) is absent.
+    ///   • The Shorts between the videos (`home.shortsMosaic`) are absent.
     ///   • The "Shorts" chip is absent from the chip bar.
     func test_HideShortsTrue_NoShortsInHomeGrid() throws {
         launch(hideShorts: true)
@@ -93,10 +93,10 @@ final class HideShortsHomeUITests: XCTestCase {
                 + (0..<shorts.count).map { shorts.element(boundBy: $0).identifier }.joined(separator: ", ")
         )
 
-        // 2. Shorts row must be hidden.
-        XCTAssertFalse(
-            app.scrollViews["home.shortsRow"].exists,
-            "hideShorts=true: home.shortsRow should not be visible."
+        // 2. No Shorts between the videos, also further down the feed.
+        XCTAssertNil(
+            UITestHelpers.scrollToShortsMosaic(in: app, timeout: 10),
+            "hideShorts=true: home.shortsMosaic should not be visible."
         )
 
         // 3. Shorts chip must be absent from the chip bar.
@@ -110,7 +110,7 @@ final class HideShortsHomeUITests: XCTestCase {
 
     /// When `hideShorts` is **false**:
     ///   • No Short cards appear in the regular video **grid** (Shorts belong in
-    ///     the dedicated Shorts row, not the grid).
+    ///     home.shortsMosaic, as shorts.card.*).
     ///   • The "Shorts" chip is present in the chip bar (enabled via
     ///     --uitesting-enable-shorts).
     func test_HideShortsFalse_ShortsOnlyInShortsRow() throws {

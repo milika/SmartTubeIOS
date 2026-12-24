@@ -7,7 +7,7 @@ import XCTest
 // inspect the extracted device log. Classify every skip before closing the task:
 //
 // LEGITIMATE skip:
-//   - "home.shortsRow not found" / "No shorts.card.* in home.shortsRow" — home feed
+//   - "home.shortsMosaic not found" / "No shorts.card.* in home.shortsMosaic" — home feed
 //     network unavailable or the Shorts row is empty. Device log should show
 //     "[Browse] home feed empty" or no Shorts section in the response.
 //   - "ready notification never fired for short 0" — the IFrame embed failed to load
@@ -113,19 +113,18 @@ final class ShortsEmbedPlayerUITests: XCTestCase {
         return n
     }
 
-    /// Waits up to `timeout` for `home.shortsRow` to appear, then taps the first
+    /// Waits up to `timeout` for `home.shortsMosaic` to appear, then taps the first
     /// `shorts.card.*` card inside it. Opens the Shorts player and waits for
     /// `shorts.indexLabel`. Returns the opening label ("1 / N").
     @discardableResult
     private func openFirstShort(timeout: TimeInterval = 25) throws -> String {
-        let row = app.scrollViews["home.shortsRow"]
-        guard row.waitForExistence(timeout: timeout) else {
-            try captureAndSkip("home.shortsRow not found within \(timeout)s — Shorts row missing", in: app)
+        guard let row = UITestHelpers.scrollToShortsMosaic(in: app, timeout: timeout) else {
+            try captureAndSkip("home.shortsMosaic not found within \(timeout)s — Shorts missing", in: app)
         }
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'shorts.card.'")
         let cards = row.descendants(matching: .any).matching(predicate)
         guard cards.firstMatch.waitForExistence(timeout: 10) else {
-            try captureAndSkip("No shorts.card.* in home.shortsRow — Shorts not loaded", in: app)
+            try captureAndSkip("No shorts.card.* in home.shortsMosaic — Shorts not loaded", in: app)
         }
         cards.firstMatch.tap()
         guard indexLabel.waitForExistence(timeout: 15) else {

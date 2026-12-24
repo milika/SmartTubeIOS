@@ -198,6 +198,14 @@ struct VideoGridSection: View {
     let videos: [Video]
     let onSelect: (Video) -> Void
     var loadMore: (() -> Void)? = nil
+    #if !os(tvOS)
+    /// Shorts shown between the videos, four at a time.
+    var shorts: [Video] = []
+    var onSelectShort: (Video) -> Void = { _ in }
+    /// `false` once the feed has no more pages.
+    var hasMore = false
+    var shortsAccessibilityID = ""
+    #endif
 
     @Environment(SettingsStore.self) private var store
     #if !os(tvOS)
@@ -206,14 +214,61 @@ struct VideoGridSection: View {
     /// SwiftUI to fully recreate the LazyVGrid, preventing hit-test/layout mismatches
     /// after rotation on iPad (GitHub issue #82 — wrong video tapped in landscape).
     @State private var orientationToken = UUID()
+    @State private var layout = ShortsFeedLayout()
+
+    private struct LayoutInput: Equatable {
+        let videos: [Video]
+        let shorts: [Video]
+        let columns: Int
+        let hasMore: Bool
+    }
+
+    private var layoutInput: LayoutInput {
+        let columns =
+            store.settings.compactThumbnails
+            ? 1 : videoGridColumns(store.settings, landscape: isLandscapeLayout).count
+        return LayoutInput(videos: videos, shorts: shorts, columns: columns, hasMore: hasMore)
+    }
+
+    private var blocks: [ShortsFeedLayout.Block] {
+        if shorts.isEmpty || layout.blocks.isEmpty {
+            return [ShortsFeedLayout.Block(id: videos.first?.id ?? "", videos: videos, shorts: [])]
+        }
+        return layout.blocks
+    }
+
+    private func mosaic(_ block: ShortsFeedLayout.Block) -> some View {
+        ShortsMosaic(shorts: block.shorts, onSelect: onSelectShort)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(shortsAccessibilityID)
+            .onAppear {
+                if videos.isEmpty, block.id == layout.blocks.last?.id { loadMore?() }
+            }
+    }
+
+    private func videoAppeared(_ video: Video) {
+        layout.markSeen(video.id)
+        if video.id == videos.last?.id { loadMore?() }
+    }
     #endif
 
     var body: some View {
+        #if os(tvOS)
+        feed
+        #else
+        feed.onChange(of: layoutInput, initial: true) { _, input in
+            layout.update(
+                videos: input.videos, shorts: input.shorts, columns: input.columns, hasMore: input.hasMore)
+        }
+        #endif
+    }
+
+    @ViewBuilder private var feed: some View {
         let compact = store.settings.compactThumbnails
         if compact {
             LazyVStack(spacing: 0) {
+                #if os(tvOS)
                 ForEach(videos) { video in
-                    #if os(tvOS)
                     VideoCardView(video: video, compact: true, onSelect: { onSelect(video) })
                         .padding(.horizontal)
                         .padding(.vertical, 6)
@@ -221,19 +276,23 @@ struct VideoGridSection: View {
                         .onAppear {
                             if video.id == videos.last?.id { loadMore?() }
                         }
-                    #else
-
-                    VideoCardView(video: video, compact: true)
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
-                        .accessibilityIdentifier("video.card.\(video.id)")
-                        .accessibilityValue(video.isShort ? "short" : "")
-                        .onTapGesture { onSelect(video) }
-                        .onAppear {
-                            if video.id == videos.last?.id { loadMore?() }
-                        }
-                    #endif
                 }
+                #else
+                ForEach(blocks) { block in
+                    ForEach(block.videos) { video in
+                        VideoCardView(video: video, compact: true)
+                            .padding(.horizontal)
+                            .padding(.vertical, 6)
+                            .accessibilityIdentifier("video.card.\(video.id)")
+                            .accessibilityValue(video.isShort ? "short" : "")
+                            .onTapGesture { onSelect(video) }
+                            .onAppear { videoAppeared(video) }
+                    }
+                    if !block.shorts.isEmpty {
+                        mosaic(block).padding(.vertical, 6)
+                    }
+                }
+                #endif
             }
             #if os(tvOS)
             .focusSection()
@@ -275,14 +334,19 @@ struct VideoGridSection: View {
             LazyVGrid(
                 columns: videoGridColumns(store.settings, landscape: isLandscapeLayout), spacing: videoGridRowSpacing
             ) {
-                ForEach(videos) { video in
-                    VideoCardView(video: video, compact: false)
-                        .accessibilityIdentifier("video.card.\(video.id)")
-                        .accessibilityValue(video.isShort ? "short" : "")
-                        .onTapGesture { onSelect(video) }
-                        .onAppear {
-                            if video.id == videos.last?.id { loadMore?() }
+                ForEach(blocks) { block in
+                    Section {
+                        ForEach(block.videos) { video in
+                            VideoCardView(video: video, compact: false)
+                                .accessibilityIdentifier("video.card.\(video.id)")
+                                .accessibilityValue(video.isShort ? "short" : "")
+                                .onTapGesture { onSelect(video) }
+                                .onAppear { videoAppeared(video) }
                         }
+                    } footer: {
+                        // A footer spans all columns.
+                        if !block.shorts.isEmpty { mosaic(block) }
+                    }
                 }
             }
             // Column count now follows isLandscapeLayout (set by a later layout pass than the

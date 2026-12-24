@@ -208,14 +208,14 @@ let gridVideos = vm.videoGroups
    - Applied during view rendering, not at API layer
 
 4. **Home view rendering**:
-   - Shelves are rendered as horizontal scrolls
-   - Shorts within shelves are not visually differentiated; not auto-separated into own shelf
+   - Videos and Shorts are separated by `isShort`
+   - iOS and macOS: `VideoGridSection` shows a `ShortsMosaic` of four Shorts after every four videos
+     (rounded up to full rows). `ShortsFeedLayout` picks the places and keeps them while pages load
+   - tvOS: Shorts are in a row (`ShortsRowSection`) pinned above the videos
 
-### No Explicit Separation
+### Mixed API Results
 - The API doesn't separate shorts from regular videos in the home shelves
 - Both types can appear mixed in the same VideoGroup
-- Separation is only done if `hideShorts` is enabled in settings
-- No automatic "Shorts shelf" created from mixed content
 
 ## Continuation & Pagination
 - Each VideoGroup can have `nextPageToken` for pagination

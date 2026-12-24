@@ -106,6 +106,27 @@ enum UITestHelpers {
         }
     }
 
+    /// Scrolls the feed down until a mosaic of Shorts (`home.shortsMosaic`,
+    /// `recommended.shortsMosaic` or `browse.shortsMosaic`) is on screen.
+    /// Returns `nil` if none shows up within `timeout`.
+    static func scrollToShortsMosaic(
+        _ identifier: String = "home.shortsMosaic", in app: XCUIApplication, timeout: TimeInterval = 25
+    ) -> XCUIElement? {
+        guard waitForVideoCards(in: app, timeout: timeout) != nil else { return nil }
+        let mosaic = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        while Date() < deadline {
+            // Not `isHittable`: the center of the mosaic is the gap between its cards.
+            if mosaic.waitForExistence(timeout: 1),
+                app.frame.contains(CGPoint(x: mosaic.frame.midX, y: mosaic.frame.midY))
+            {
+                return mosaic
+            }
+            app.swipeUp(velocity: .slow)
+        }
+        return nil
+    }
+
     // MARK: - Error assertions
 
     /// Fails the test if the standard "Error" feed alert is showing.

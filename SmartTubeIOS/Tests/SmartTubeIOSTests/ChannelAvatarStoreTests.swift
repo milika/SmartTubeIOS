@@ -52,15 +52,20 @@ struct ChannelAvatarStoreTests {
         }
     }
 
-    @Test("forgets a picture after a week")
-    func expires() async {
+    @Test("looks a picture up again after a week, showing the old one meanwhile")
+    func refreshes() async {
         await withDefaults { defaults in
-            let fetcher = Fetcher(picture)
             let store = ChannelAvatarStore(defaults: defaults)
             let start = Date(timeIntervalSince1970: 0)
-            _ = await store.url(for: "UC1", now: start) { _ in await fetcher.fetch() }
-            #expect(store.cachedURL(for: "UC1", now: start.addingTimeInterval(60)) == smallPicture)
-            #expect(store.cachedURL(for: "UC1", now: start.addingTimeInterval(ChannelAvatarStore.maxAge)) == nil)
+            let nextWeek = start.addingTimeInterval(ChannelAvatarStore.maxAge)
+            _ = await store.url(for: "UC1", now: start) { _ in URL(string: "https://example.com/old") }
+            #expect(store.cachedURL(for: "UC1") == URL(string: "https://example.com/old"))
+
+            let failed = await store.url(for: "UC1", now: nextWeek) { _ in nil }
+            #expect(failed == URL(string: "https://example.com/old"))
+
+            let refreshed = await store.url(for: "UC1", now: nextWeek) { _ in URL(string: "https://example.com/new") }
+            #expect(refreshed == URL(string: "https://example.com/new"))
         }
     }
 }

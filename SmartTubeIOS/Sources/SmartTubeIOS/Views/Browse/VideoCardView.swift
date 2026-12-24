@@ -556,14 +556,19 @@ public struct VideoCardView: View {
     }
 
     private var viewCountLabel: some View {
-        detailLabel(video.formattedViewCount) { Image(systemName: AppSymbol.views).frame(width: 20) }
+        detailLabel(video.formattedViewCount, spacing: 3) { Image(systemName: AppSymbol.views).imageScale(.small) }
             .font(.caption)
             .foregroundStyle(.secondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(video.formattedViewCount) views"))
+            .accessibilityHidden(video.formattedViewCount.isEmpty)
     }
 
     /// Invisible, but still takes up its line, when `text` is empty.
-    private func detailLabel(_ text: String, @ViewBuilder icon: () -> some View) -> some View {
-        HStack(spacing: 6) {
+    private func detailLabel(
+        _ text: String, spacing: CGFloat = 6, @ViewBuilder icon: () -> some View
+    ) -> some View {
+        HStack(spacing: spacing) {
             icon()
                 .accessibilityHidden(true)
             Text(text.isEmpty ? " " : text)

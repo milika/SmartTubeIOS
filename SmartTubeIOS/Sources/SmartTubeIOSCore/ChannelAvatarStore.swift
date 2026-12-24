@@ -32,24 +32,25 @@ public final class ChannelAvatarStore {
         }
     }
 
-    public func cachedURL(for channelId: String, now: Date = Date()) -> URL? {
-        guard let entry = entries[channelId], now.timeIntervalSince(entry.storedAt) < Self.maxAge else { return nil }
-        return entry.url
+    /// The remembered URL, even one that is due to be looked up again.
+    public func cachedURL(for channelId: String) -> URL? {
+        entries[channelId]?.url
     }
 
-    /// The remembered URL, or the result of `fetch`. Callers asking for the same channel at
+    /// The remembered URL, or the result of `fetch` if there is none or it is older than
+    /// `maxAge`. If `fetch` fails, an old URL is kept. Callers asking for the same channel at
     /// the same time share one lookup. Failures are not remembered.
     public func url(
         for channelId: String, now: Date = Date(), fetch: @escaping @Sendable (String) async throws -> URL?
     ) async -> URL? {
-        if let cached = cachedURL(for: channelId, now: now) { return cached }
+        if let entry = entries[channelId], now.timeIntervalSince(entry.storedAt) < Self.maxAge { return entry.url }
         if let lookup = lookups[channelId] { return await lookup.value }
         let lookup = Task<URL?, Never> { (try? await fetch(channelId)).map { Self.thumbnail($0) } }
         lookups[channelId] = lookup
         let url = await lookup.value
         lookups[channelId] = nil
         if let url { store(url, for: channelId, at: now) }
-        return url
+        return url ?? cachedURL(for: channelId)
     }
 
     private func store(_ url: URL, for channelId: String, at date: Date) {

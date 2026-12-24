@@ -54,7 +54,7 @@ private struct ChannelListRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            avatar
+            ChannelAvatarView(url: channel.thumbnailURL, size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(channel.title.isEmpty ? "Unknown channel" : channel.title)
                     .font(.subheadline.weight(.semibold))
@@ -72,36 +72,5 @@ private struct ChannelListRow: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 12)
-    }
-
-    @ViewBuilder
-    private var avatar: some View {
-        if let url = channel.thumbnailURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let img):
-                    img.resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 48, height: 48)
-                        .clipShape(Circle())
-                default:
-                    avatarPlaceholder
-                }
-            }
-            .frame(width: 48, height: 48)
-        } else {
-            avatarPlaceholder
-        }
-    }
-
-    private var avatarPlaceholder: some View {
-        Circle()
-            .fill(Color.secondary.opacity(0.2))
-            .frame(width: 48, height: 48)
-            .overlay(
-                Image(systemName: AppSymbol.personCircle)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-            )
     }
 }

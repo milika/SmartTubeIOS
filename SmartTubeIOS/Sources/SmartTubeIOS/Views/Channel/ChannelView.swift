@@ -225,7 +225,8 @@ public struct ChannelView: View {
                     }
                 }
                 .id(isLandscapeLayout)  // reset on column-count change — see VideoGridSection (#82)
-                .padding()
+                .videoGridMargins(store.settings, landscape: isLandscapeLayout)
+                .padding(.vertical)
                 #endif
             }
         }

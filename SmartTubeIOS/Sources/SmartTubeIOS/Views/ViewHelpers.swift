@@ -57,6 +57,30 @@ extension EnvironmentValues {
     }
 }
 
+private struct IsFullWidthVideoCardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// `true` in a video grid with one column, whose cards span the screen.
+    var isFullWidthVideoCard: Bool {
+        get { self[IsFullWidthVideoCardKey.self] }
+        set { self[IsFullWidthVideoCardKey.self] = newValue }
+    }
+}
+
+#if !os(tvOS)
+extension View {
+    /// Side margins of a video grid: none with one column, so the cards span the screen.
+    func videoGridMargins(_ settings: AppSettings, landscape: Bool) -> some View {
+        let isFullWidth = videoGridColumns(settings, landscape: landscape).count == 1
+        return
+            padding(.horizontal, isFullWidth ? 0 : nil)
+            .environment(\.isFullWidthVideoCard, isFullWidth)
+    }
+}
+#endif
+
 // MARK: - Accent color
 
 extension AppSettings.AccentColorChoice {

@@ -38,8 +38,9 @@ public final class SettingsStore {
 
     public init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
-            let decoded = try? JSONDecoder().decode(AppSettings.self, from: data)
+            var decoded = try? JSONDecoder().decode(AppSettings.self, from: data)
         {
+            decoded.migrate()
             self.settings = decoded
         } else {
             self.settings = AppSettings()

@@ -193,6 +193,15 @@ public struct AppSettings: Codable {
     /// Increment when a breaking schema change requires a migration step.
     public var settingsVersion: Int
 
+    static let currentVersion = 2
+
+    /// Brings settings saved by an older version up to date. Call once after loading them.
+    public mutating func migrate() {
+        // Version 2: video cards are full width in portrait. The old default was 2 columns.
+        if settingsVersion < 2, gridColumnsPortrait == 2 { gridColumnsPortrait = 1 }
+        settingsVersion = max(settingsVersion, Self.currentVersion)
+    }
+
     // MARK: Types
 
     /// Canonical ordered list of selectable playback speeds — single source of truth.
@@ -288,7 +297,7 @@ public struct AppSettings: Codable {
         perDeviceRecommendationsEnabled = true
         themeName = .system
         accentColor = .system
-        gridColumnsPortrait = 2
+        gridColumnsPortrait = 1
         gridColumnsLandscape = 3
         enabledSections = BrowseSection.defaultSections.map(\.type)
         historyState = .enabled
@@ -321,7 +330,7 @@ public struct AppSettings: Codable {
         #else
         useTOSPlayerOnMac = false
         #endif
-        settingsVersion = 1
+        settingsVersion = Self.currentVersion
     }
 }
 

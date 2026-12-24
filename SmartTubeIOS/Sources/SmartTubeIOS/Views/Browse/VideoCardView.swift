@@ -39,6 +39,8 @@ public struct VideoCardView: View {
     #if os(iOS)
     @Environment(PlayerRouter.self) private var playerRouter
     #endif
+    @Environment(\.isFullWidthVideoCard) private var isFullWidth
+    @State private var channelAvatarURL: URL?
     @State private var localProgress: Double?
     @State private var watchLaterAlert: DownloadAlertItem?
     @State private var playlistPickerMode: PlaylistPickerSheet.Mode?
@@ -446,17 +448,21 @@ public struct VideoCardView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 titleText
-                    .lineLimit(2, reservesSpace: true)
+                    // Cards side by side keep the space of empty lines, so they line up.
+                    .lineLimit(2, reservesSpace: !isFullWidth)
                 if hasDetails {
                     Divider()
-                    // Both rows keep their space when empty, so the cards of a row line up.
-                    VStack(alignment: .leading, spacing: 4) {
-                        channelLabel
-                        viewCountLabel
+                    if isFullWidth {
+                        detailsRow(avatarSize: 32)
+                    } else {
+                        VStack(alignment: .leading, spacing: 4) {
+                            channelLabel(avatarSize: 20)
+                            viewCountLabel
+                        }
                     }
                 }
             }
-            .padding(10)
+            .padding(isFullWidth ? 14 : 10)
         }
         .videoCardBackground()
         // #153: without an explicit content shape, SwiftUI's default hit-test area for this
@@ -494,12 +500,7 @@ public struct VideoCardView: View {
                     .lineLimit(2)
                 if hasDetails {
                     Divider()
-                    HStack(spacing: 8) {
-                        channelLabel
-                        Spacer(minLength: 0)
-                        viewCountLabel
-                            .layoutPriority(1)
-                    }
+                    detailsRow(avatarSize: 20)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -517,13 +518,29 @@ public struct VideoCardView: View {
             .accessibilityIdentifier("video.card.title")
     }
 
-    /// Playlist cards have neither a channel nor a view count.
+    /// Some playlist cards have neither text.
     private var hasDetails: Bool {
         !video.channelTitle.isEmpty || !video.formattedViewCount.isEmpty
     }
 
-    private var channelLabel: some View {
-        detailLabel(AppSymbol.channel, video.channelTitle)
+    private func detailsRow(avatarSize: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            channelLabel(avatarSize: avatarSize)
+            Spacer(minLength: 0)
+            viewCountLabel
+                .layoutPriority(1)
+        }
+    }
+
+    private func channelLabel(avatarSize: CGFloat) -> some View {
+        detailLabel(video.channelTitle) {
+            if video.playlistId == video.id {
+                // A playlist's card shows its number of videos here.
+                Image(systemName: AppSymbol.stackLayers).frame(width: 20)
+            } else {
+                channelAvatar(size: avatarSize)
+            }
+        }
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
             .contentShape(Rectangle())
@@ -539,21 +556,33 @@ public struct VideoCardView: View {
     }
 
     private var viewCountLabel: some View {
-        detailLabel(AppSymbol.views, video.formattedViewCount)
+        detailLabel(video.formattedViewCount) { Image(systemName: AppSymbol.views).frame(width: 20) }
             .font(.caption)
             .foregroundStyle(.secondary)
     }
 
     /// Invisible, but still takes up its line, when `text` is empty.
-    private func detailLabel(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: symbol)
-                .frame(width: 16)
+    private func detailLabel(_ text: String, @ViewBuilder icon: () -> some View) -> some View {
+        HStack(spacing: 6) {
+            icon()
                 .accessibilityHidden(true)
             Text(text.isEmpty ? " " : text)
                 .lineLimit(1)
         }
         .opacity(text.isEmpty ? 0 : 1)
+    }
+
+    private func channelAvatar(size: CGFloat) -> some View {
+        let remembered = video.channelId.flatMap { ChannelAvatarStore.shared.cachedURL(for: $0) }
+        return ChannelAvatarView(url: channelAvatarURL ?? remembered, size: size)
+            .task(id: video.channelId) {
+                channelAvatarURL = nil
+                guard let channelId = video.channelId, !channelId.isEmpty else { return }
+                let api = api
+                channelAvatarURL = await ChannelAvatarStore.shared.url(for: channelId) {
+                    try await api.fetchChannelThumbnailURL(channelId: $0)
+                }
+            }
     }
 
     /// Returns the DeArrow thumbnail URL if the feature is enabled and a timestamp is available.

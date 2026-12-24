@@ -290,7 +290,7 @@ struct VideoGridSection: View {
             // grid's identity on that too — a column change without an identity reset is the
             // wrong-video-tapped-after-rotation bug (#82).
             .id("\(orientationToken)-\(isLandscapeLayout)")
-            .padding(.horizontal)
+            .videoGridMargins(store.settings, landscape: isLandscapeLayout)
             .padding(.vertical, 8)
             #if canImport(UIKit)
             .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in

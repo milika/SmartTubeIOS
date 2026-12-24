@@ -211,7 +211,7 @@ public struct PlaylistView: View {
                     }
                 }
                 .id(isLandscapeLayout)  // reset on column-count change — see VideoGridSection (#82)
-                .padding(.horizontal)
+                .videoGridMargins(store.settings, landscape: isLandscapeLayout)
                 .padding(.vertical, 8)
                 #endif
                 if vm.isLoading {

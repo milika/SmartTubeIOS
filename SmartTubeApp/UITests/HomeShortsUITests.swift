@@ -8,7 +8,7 @@ import UITestHelpers
 //   --uitesting --uitesting-reset-settings --uitesting-enable-shorts
 //
 // ShortsNavigationUITests: 7 tests — chip navigation, content/empty state, context menu, regression #93
-// HomeShortsRowUITests: 2 tests — cold-launch Shorts chip, home.shortsRow presence (regression #96)
+// HomeShortsRowUITests: 2 tests — cold-launch Shorts chip, home.shortsMosaic presence (regression #96)
 
 final class HomeShortsUITests: XCTestCase {
 
@@ -161,13 +161,12 @@ final class HomeShortsUITests: XCTestCase {
         UITestHelpers.tapTab(named: "Home", in: app)
         tapHomeChip()
 
-        let shortsRow = app.scrollViews["home.shortsRow"]
-        guard shortsRow.waitForExistence(timeout: 30) else {
-            try captureAndSkip("home.shortsRow not found — fetchShorts() API flakiness. Skipping.", in: app)
+        guard let mosaic = UITestHelpers.scrollToShortsMosaic(in: app, timeout: 30) else {
+            try captureAndSkip("home.shortsMosaic not found — fetchShorts() API flakiness. Skipping.", in: app)
         }
 
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'shorts.card.'")
-        let cards = shortsRow.descendants(matching: .any).matching(predicate)
+        let cards = mosaic.descendants(matching: .any).matching(predicate)
         guard cards.count > 0 else {
             try captureAndSkip("No shorts.card.* elements found — feed empty. Skipping.", in: app)
         }
@@ -279,7 +278,7 @@ final class HomeShortsUITests: XCTestCase {
         )
     }
 
-    /// The home feed must display a Shorts row (`home.shortsRow`) containing
+    /// The home feed must show Shorts between the videos (`home.shortsMosaic`) containing
     /// at least one `shorts.card.*` element.
     func test_HomeTab_ShortsRowVisible() throws {
         UITestHelpers.tapTab(named: "Home", in: app)
@@ -289,20 +288,19 @@ final class HomeShortsUITests: XCTestCase {
             try captureAndSkip("Home feed did not load any video cards — network issue.", in: app)
         }
 
-        let shortsRow = app.scrollViews["home.shortsRow"]
-        guard shortsRow.waitForExistence(timeout: 15) else {
+        guard let mosaic = UITestHelpers.scrollToShortsMosaic(in: app, timeout: 30) else {
             try captureAndSkip(
-                "home.shortsRow not found — fetchShorts() likely returned 0 videos "
+                "home.shortsMosaic not found — fetchShorts() likely returned 0 videos "
                     + "(FEshorts API flakiness). Skipping rather than failing.",
                 in: app
             )
         }
 
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'shorts.card.'")
-        let cards = shortsRow.descendants(matching: .any).matching(predicate)
+        let cards = mosaic.descendants(matching: .any).matching(predicate)
         XCTAssertGreaterThan(
             cards.count, 0,
-            "home.shortsRow is present but contains no shorts.card.* elements."
+            "home.shortsMosaic is present but contains no shorts.card.* elements."
         )
     }
 }

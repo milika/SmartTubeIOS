@@ -28,9 +28,9 @@ public final class HomeViewModel {
     // MARK: - State
 
     public private(set) var sections: [SectionState]
-    /// Shorts fetched explicitly via FEshorts (TV home feed never includes them).
+    /// Shorts of the Shorts feed (the TV home feed never includes them).
     public private(set) var shortsVideos: [Video] = []
-    /// Continuation token from the last FEshorts fetch; used by loadMoreShortsIfNeeded.
+    /// Continuation token from the last page of the Shorts feed; used by loadMoreShortsIfNeeded.
     private var shortsNextPageToken: String? = nil
     private var isLoadingMoreShorts: Bool = false
     /// Background cascade started after `load()` finishes; keeps paging Shorts
@@ -131,7 +131,7 @@ public final class HomeViewModel {
 
     /// Short videos for the dedicated Shorts row.
     /// Sources (in priority order, deduplicated by video ID):
-    ///  1. `shortsVideos` — from the FEshorts browse (when the API works)
+    ///  1. `shortsVideos` — from the Shorts feed
     ///  2. Subscriptions section shorts — pulled directly from the full subs list so
     ///     they are not lost to the home/subs interleave ratio in `mergedVideos`
     ///  3. `mergedVideos` shorts — catches any shorts from the home-rec feed
@@ -226,7 +226,7 @@ public final class HomeViewModel {
         }
 
         loadTask = Task {
-            // Fetch shorts via FEshorts in parallel with the home/subs feed.
+            // Fetch the Shorts feed in parallel with the home/subs feed.
             // The TV home feed (FEwhat_to_watch) never includes a Shorts shelf.
             async let fetchedShortsResult: ([Video], String?) = HomeViewModel.fetchShortsVideos(api: self.api)
 
@@ -350,6 +350,13 @@ public final class HomeViewModel {
         }
     }
 
+    /// Loads the next page of a feed that shows videos and Shorts together. The subscriptions
+    /// page brings its own Shorts, so only the separate Shorts feed is paged on top.
+    public func loadMoreWithShorts() {
+        loadMoreMerged()
+        if shortsNextPageToken != nil { loadNextShortsPage() }
+    }
+
     /// Called by the view when the user scrolls to the last card in the Shorts row.
     /// Loads the next page unconditionally — no minimum-count threshold — so the row
     /// grows on demand as the user scrolls past the already-loaded cards.
@@ -375,14 +382,14 @@ public final class HomeViewModel {
         _ = await fetchOneShortsPage()
     }
 
-    /// Fetches one increment of Shorts content: a FEshorts search-continuation page
+    /// Fetches one increment of Shorts content: a page of the Shorts feed
     /// if available, falling back to one subscriptions-continuation page if the
     /// search page is exhausted or returned nothing new. Search results land in
     /// `shortsVideos`; subs results land in `sections[subscriptions].videos` — both
     /// are surfaced together via `homeShortsVideos`.
     /// Returns `true` if any new videos were appended.
     private func fetchOneShortsPage() async -> Bool {
-        // Phase 1: one search page (srch: token from fetchShorts).
+        // Phase 1: one page of the Shorts feed (token from fetchShorts).
         if let token = shortsNextPageToken {
             homeLog.notice("fetchOneShortsPage search: fetching token=\(String(token.prefix(16)))\u{2026}")
             do {
@@ -404,8 +411,10 @@ public final class HomeViewModel {
             }
         }
         // Phase 2: one subs page when search is exhausted or returned nothing new.
+        // Not while `loadMore` fetches the same page: its videos would be missing from the feed.
         if let idx = sections.firstIndex(where: { $0.section.type == .subscriptions }),
-            let token = sections[idx].nextPageToken
+            let token = sections[idx].nextPageToken,
+            !sections[idx].isLoadingMore
         {
             homeLog.notice("fetchOneShortsPage subs: fetching token=\(String(token.prefix(16)))\u{2026}")
             let more = await Self.fetchMoreVideos(type: .subscriptions, token: token, api: api)
@@ -421,7 +430,7 @@ public final class HomeViewModel {
         return false
     }
 
-    /// Auto-loads an additional page of FEshorts if the current count falls below
+    /// Auto-loads an additional page of the Shorts feed if the current count falls below
     /// the threshold needed to fill 2 horizontal screens.
     /// iOS: ~3 cards/screen → threshold = 6; tvOS: ~4 cards/screen → threshold = 8.
     func loadMoreShortsIfNeeded() async {
@@ -489,7 +498,7 @@ public final class HomeViewModel {
 
     // MARK: - Private fetch helpers
 
-    /// Fetches the FEshorts feed. Non-isolated so it runs concurrently with
+    /// Fetches the Shorts feed. Non-isolated so it runs concurrently with
     /// the home/subs task group.
     private static func fetchShortsVideos(api: any InnerTubeAPIProtocol) async -> ([Video], String?) {
         do {

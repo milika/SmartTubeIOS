@@ -120,10 +120,10 @@ enum AppSection: String, CaseIterable, Identifiable {
     @MainActor @ViewBuilder
     func destination(api: InnerTubeAPI) -> some View {
         switch self {
-        case .home: HomeView(api: api)
-        case .search: SearchView()
-        case .library: LibraryView()
-        case .settings: SettingsView()
+        case .home: HomeView(api: api).pageBackground()
+        case .search: SearchView().pageBackground()
+        case .library: LibraryView().pageBackground()
+        case .settings: SettingsView().pageBackground(grouped: true)
         }
     }
 }
@@ -403,13 +403,7 @@ struct MainSidebarView: View {
                 if auth.isSignedIn {
                     Divider()
                     HStack {
-                        AsyncImage(url: auth.accountAvatarURL) { img in
-                            img.resizable()
-                        } placeholder: {
-                            Color.gray
-                        }
-                        .frame(width: 28, height: 28)
-                        .clipShape(Circle())
+                        ChannelAvatarView(url: auth.accountAvatarURL, size: 28)
                         Text(auth.accountName ?? "Account")
                             .font(.subheadline)
                     }

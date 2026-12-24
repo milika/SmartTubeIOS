@@ -25,12 +25,21 @@ struct VideoModelTests {
 
     @Test func formattedViewCountThousands() {
         let video = Video(id: "v", title: "T", channelTitle: "C", viewCount: 1_500)
-        #expect(video.formattedViewCount == "1.5K views")
+        #expect(video.formattedViewCount == "1.5K")
     }
 
     @Test func formattedViewCountMillions() {
         let video = Video(id: "v", title: "T", channelTitle: "C", viewCount: 2_000_000)
-        #expect(video.formattedViewCount == "2.0M views")
+        #expect(video.formattedViewCount == "2M")
+    }
+
+    @Test(arguments: [
+        (0, "0"), (999, "999"), (1_000, "1K"), (200_000, "200K"), (999_949, "999.9K"), (999_950, "1M"),
+        (999_950_000, "1B"), (1_400_000_000, "1.4B"),
+    ])
+    func formattedViewCountHasNoTrailingZero(count: Int, expected: String) {
+        let video = Video(id: "v", title: "T", channelTitle: "C", viewCount: count)
+        #expect(video.formattedViewCount == expected)
     }
 
     @Test func highQualityThumbnailURL() {

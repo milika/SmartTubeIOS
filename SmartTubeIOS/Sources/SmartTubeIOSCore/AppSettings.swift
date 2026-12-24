@@ -47,6 +47,8 @@ public struct AppSettings: Codable {
     public var compactThumbnails: Bool
     /// Loads 1280×720 CDN thumbnails instead of the smaller API-provided ones.
     public var highResThumbnails: Bool
+    /// Most storage that saved thumbnails may use, in MB. 0 keeps them only while the app is open.
+    public var thumbnailCacheLimit: Int
     /// #121: hides videos from Home/Subscriptions once their watched fraction
     /// (`Video.watchProgress`, YouTube's own resume-progress signal) reaches
     /// `hideWatchedThreshold`. History is deliberately never filtered by this —
@@ -193,7 +195,19 @@ public struct AppSettings: Codable {
     /// Increment when a breaking schema change requires a migration step.
     public var settingsVersion: Int
 
+    static let currentVersion = 2
+
+    /// Brings settings saved by an older version up to date. Call once after loading them.
+    public mutating func migrate() {
+        // Version 2: video cards are full width in portrait. The old default was 2 columns.
+        if settingsVersion < 2, gridColumnsPortrait == 2 { gridColumnsPortrait = 1 }
+        settingsVersion = max(settingsVersion, Self.currentVersion)
+    }
+
     // MARK: Types
+
+    /// Choices for `thumbnailCacheLimit`.
+    public static let thumbnailCacheLimits = [0, 25, 50, 100, 250]
 
     /// Canonical ordered list of selectable playback speeds — single source of truth.
     public static let availableSpeeds: [Double] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
@@ -276,6 +290,7 @@ public struct AppSettings: Codable {
         defaultSection = BrowseSection.SectionType.home.rawValue
         compactThumbnails = false
         highResThumbnails = false
+        thumbnailCacheLimit = 50
         hideWatchedVideos = false
         hideMostRelevantSection = false
         hideWatchedThreshold = 0.9
@@ -288,7 +303,7 @@ public struct AppSettings: Codable {
         perDeviceRecommendationsEnabled = true
         themeName = .system
         accentColor = .system
-        gridColumnsPortrait = 2
+        gridColumnsPortrait = 1
         gridColumnsLandscape = 3
         enabledSections = BrowseSection.defaultSections.map(\.type)
         historyState = .enabled
@@ -321,7 +336,7 @@ public struct AppSettings: Codable {
         #else
         useTOSPlayerOnMac = false
         #endif
-        settingsVersion = 1
+        settingsVersion = Self.currentVersion
     }
 }
 
@@ -366,6 +381,7 @@ extension AppSettings {
         case defaultSection
         case compactThumbnails
         case highResThumbnails
+        case thumbnailCacheLimit
         case hideWatchedVideos
         case hideMostRelevantSection
         case hideWatchedThreshold
@@ -420,6 +436,8 @@ extension AppSettings {
         defaultSection = c.safeDecode(String.self, forKey: .defaultSection, default: d.defaultSection)
         compactThumbnails = c.safeDecode(Bool.self, forKey: .compactThumbnails, default: d.compactThumbnails)
         highResThumbnails = c.safeDecode(Bool.self, forKey: .highResThumbnails, default: d.highResThumbnails)
+        let cacheLimit = c.safeDecode(Int.self, forKey: .thumbnailCacheLimit, default: d.thumbnailCacheLimit)
+        thumbnailCacheLimit = Self.thumbnailCacheLimits.contains(cacheLimit) ? cacheLimit : d.thumbnailCacheLimit
         hideWatchedVideos = c.safeDecode(Bool.self, forKey: .hideWatchedVideos, default: d.hideWatchedVideos)
         hideMostRelevantSection = c.safeDecode(
             Bool.self, forKey: .hideMostRelevantSection, default: d.hideMostRelevantSection)

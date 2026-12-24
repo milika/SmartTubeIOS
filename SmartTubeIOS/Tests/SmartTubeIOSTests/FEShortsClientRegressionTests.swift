@@ -97,16 +97,31 @@ struct FEShortsClientRegressionTests {
 
     // MARK: - fetchShorts
 
-    /// fetchShorts goes through WEB search since YouTube dropped `FEshorts` (2026-05).
-    /// The device-code OAuth token is bound to TVHTML5 and gets HTTP 400 with a WEB
+    /// The Shorts feed is only personal with the account's token, which belongs to TVHTML5.
+    @Test("fetchShorts asks for the account's Shorts feed with the TV client")
+    func fetchShortsUsesAccount() async throws {
+        BodyCapturingURLProtocol.capturedBody = nil
+        let api = makeTestAPI(authToken: "fake-tv-oauth-token")
+
+        _ = try? await api.fetchShorts()
+
+        let bodyData = try #require(BodyCapturingURLProtocol.capturedBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
+        let client = (json["context"] as? [String: Any])?["client"] as? [String: Any]
+        #expect(client?["clientName"] as? String == "TVHTML5")
+        #expect(json["inputType"] as? String == "REEL_WATCH_INPUT_TYPE_SEEDLESS")
+        #expect(BodyCapturingURLProtocol.capturedAuthorization == "Bearer fake-tv-oauth-token")
+    }
+
+    /// Search is the fallback of fetchShorts. The device-code OAuth token is bound to TVHTML5 and gets HTTP 400 with a WEB
     /// body, so that request must not carry it.
-    @Test("fetchShorts sends no OAuth token with its WEB search")
+    @Test("search sends no OAuth token with the WEB client")
     func fetchShortsSearchesWithoutToken() async throws {
         BodyCapturingURLProtocol.capturedBody = nil
         let api = makeTestAPI(authToken: "fake-tv-oauth-token")
 
         // The call will throw (HTTP 400 from BodyCapturingURLProtocol), which is expected.
-        _ = try? await api.fetchShorts()
+        _ = try? await api.search(query: "#shorts")
 
         let bodyData = try #require(
             BodyCapturingURLProtocol.capturedBody,

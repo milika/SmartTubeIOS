@@ -5,10 +5,11 @@ import SwiftUI
 //
 // Portrait (9:16) card for a single YouTube Short.
 // Shows the thumbnail cropped to portrait with a dark gradient overlay
-// and the title text at the bottom.  Used inside ShortsRowSection.
+// and the title text at the bottom.  Used inside ShortsRowSection and ShortsMosaic.
 
 struct ShortsCardView: View {
     let video: Video
+    var corners = RectangleCornerRadii(topLeading: 8, bottomLeading: 8, bottomTrailing: 8, topTrailing: 8)
     let onTap: () -> Void
 
     @Environment(AuthService.self) private var authService
@@ -47,7 +48,7 @@ struct ShortsCardView: View {
                     .padding(8)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(UnevenRoundedRectangle(cornerRadii: corners, style: .continuous))
         .overlay(alignment: .bottomTrailing) {
             let dur = video.formattedDuration
             if !dur.isEmpty {

@@ -357,9 +357,10 @@ public struct HomeView: View {
                     !store.settings.hideMostRelevantSection || !$0.isMostRelevant
                 }
                 let shortsVideos = hideShorts ? [] : homeVM.homeShortsVideos
-                // ShortsRowSection is placed OUTSIDE the ScrollView so it stays
-                // pinned at the top while the video grid scrolls beneath it.
                 VStack(spacing: 0) {
+                    #if os(tvOS)
+                    // ShortsRowSection is placed OUTSIDE the ScrollView so it stays
+                    // pinned at the top while the video grid scrolls beneath it.
                     if !shortsVideos.isEmpty {
                         ShortsRowSection(
                             videos: shortsVideos,
@@ -367,17 +368,29 @@ public struct HomeView: View {
                             accessibilityID: "home.shortsRow",
                             loadMore: { homeVM.loadNextShortsPage() }
                         )
-                        #if os(tvOS)
                         .focusSection()
-                        #endif
                     }
+                    #endif
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
+                            #if os(tvOS)
                             VideoGridSection(
                                 videos: regularVideos,
                                 onSelect: { selectVideo($0, from: regularVideos) },
                                 loadMore: { homeVM.loadMoreMerged() }
                             )
+                            #else
+                            VideoGridSection(
+                                videos: regularVideos,
+                                onSelect: { selectVideo($0, from: regularVideos) },
+                                loadMore: { homeVM.loadMoreWithShorts() },
+                                shorts: shortsVideos,
+                                onSelectShort: { selectVideo($0, from: shortsVideos) },
+                                hasMore: homeVM.isLoadingAny
+                                    || homeVM.sections.contains { $0.nextPageToken != nil },
+                                shortsAccessibilityID: "home.shortsMosaic"
+                            )
+                            #endif
                             let isLoadingMore = homeVM.sections.contains { $0.isLoadingMore }
                             if isLoadingMore {
                                 ProgressView().frame(maxWidth: .infinity).padding()
@@ -426,20 +439,20 @@ public struct HomeView: View {
         let isSubscriptions = selectedSection.type == .subscriptions
         let channelFilter = isSubscriptions ? subscriptionsChannelFilter : nil
 
-        // Pinned shorts row: shown above the scrollable content for all chips
-        // except the Shorts chip itself (which shows a full vertical list instead).
+        // Shorts of all chips except the Shorts chip itself (which shows a full vertical
+        // list instead): between the videos, or on tvOS in a row pinned above them.
         // For Recommended, use the separately-fetched recommendedShortsVideos so
         // there is no double-counting with the grid below.
         // For all other chips, extract any shorts that appear in the video groups.
-        let pinnedShorts: [Video]
+        let feedShorts: [Video]
         if isShorts || applyHideShorts {
-            pinnedShorts = []
+            feedShorts = []
         } else if selectedSection.type == .recommended {
-            pinnedShorts = sectionVM.recommendedShortsVideos.filter { !hideLiveShorts || !($0.isLive && $0.isShort) }
+            feedShorts = sectionVM.recommendedShortsVideos.filter { !hideLiveShorts || !($0.isLive && $0.isShort) }
         } else {
-            pinnedShorts = sectionVM.videoGroups.flatMap(\.videos).filter(\.isShort).filter {
-                !hideLiveShorts || !($0.isLive && $0.isShort)
-            }
+            feedShorts = sectionVM.videoGroups.flatMap(\.videos).filter(\.isShort)
+                .filter { !hideLiveShorts || !($0.isLive && $0.isShort) }
+                .filter { channelFilter == nil || $0.channelId == channelFilter }
         }
 
         let rowGroups: [VideoGroup] = sectionVM.videoGroups.filter { $0.layout == .row }.map { g in
@@ -454,8 +467,8 @@ public struct HomeView: View {
             copy.videos = videos
             return copy
         }
-        // For non-Shorts chips, exclude shorts from the grid — they appear in the
-        // pinned row above. For the Shorts chip itself, keep all videos.
+        // For non-Shorts chips, exclude shorts from the grid videos — they are passed
+        // separately as feedShorts. For the Shorts chip itself, keep all videos.
         // VStack (not LazyVStack) is required here. LazyVGrid inside LazyVStack
         // collapses to zero height — grid items become invisible and non-tappable
         // because LazyVStack never provides a measured height to LazyVGrid.
@@ -490,9 +503,6 @@ public struct HomeView: View {
         // The raw last video of the last group is the canonical pagination trigger for
         // loadMoreIfNeeded — it checks membership in videoGroups.last, so passing a
         // filtered (non-short) video won't match if the last group is all-shorts.
-        // Both the shorts row and the grid use this as their loadMore trigger so
-        // either reaching the end of the shorts row OR scrolling to the bottom of
-        // the main content independently triggers the next page load.
         let paginationTrigger: Video? = sectionVM.videoGroups.last?.videos.last
 
         return VStack(spacing: 0) {
@@ -536,35 +546,21 @@ public struct HomeView: View {
                 .padding(.horizontal)
                 .padding(.vertical, 6)
             }
+            #if os(tvOS)
             // Pinned ShortsRowSection — outside the ScrollView so it stays fixed
             // at the top while the video content below scrolls.
-            if !pinnedShorts.isEmpty {
+            if !feedShorts.isEmpty {
                 ShortsRowSection(
-                    videos: pinnedShorts,
-                    onSelect: { selectVideo($0, from: pinnedShorts) },
+                    videos: feedShorts,
+                    onSelect: { selectVideo($0, from: feedShorts) },
                     accessibilityID: selectedSection.type == .recommended
                         ? "recommended.shortsRow"
                         : "browse.shortsRow",
-                    loadMore: {
-                        // Reaching the end of the shorts row means the user wants more
-                        // content of ALL types — set both flags so onChange keeps
-                        // retrying until both shorts AND non-shorts have grown (or pages
-                        // are exhausted). Without setting needsMoreNonShorts here, pages
-                        // that arrive with only non-shorts would not re-trigger the loop.
-                        let allVideos = sectionVM.videoGroups.flatMap(\.videos)
-                        shortsCountAtTrigger = allVideos.filter(\.isShort).count
-                        nonShortsCountAtTrigger = allVideos.filter { !$0.isShort }.count
-                        needsMoreShorts = true
-                        needsMoreNonShorts = true
-                        if let last = paginationTrigger {
-                            sectionVM.loadMoreIfNeeded(lastVideo: last)
-                        }
-                    }
+                    loadMore: { loadMoreOfAllTypes() }
                 )
-                #if os(tvOS)
                 .focusSection()
-                #endif
             }
+            #endif
             if isShorts {
                 // Shorts chip: vertical portrait card list driven by ShortsRowSection's
                 // internal ScrollView. frame(maxHeight: .infinity) ensures the internal
@@ -606,30 +602,29 @@ public struct HomeView: View {
                             }
                             VideoRowSection(videos: group.videos, onSelect: { selectVideo($0, from: group.videos) })
                         }
+                        #if os(tvOS)
                         if !gridVideos.isEmpty {
                             VideoGridSection(
                                 videos: gridVideos,
                                 onSelect: { selectVideo($0, from: gridVideos) },
-                                loadMore: {
-                                    // Reaching the end of the grid means the user wants
-                                    // more content of ALL types — set both flags so
-                                    // onChange keeps retrying until both non-shorts AND
-                                    // shorts have grown (or pages are exhausted). Without
-                                    // setting needsMoreShorts here, pages that contain
-                                    // only shorts (no new grid videos) would stall the
-                                    // retry — and the pinned shorts row would never grow
-                                    // unless the user also manually scrolls it to the end.
-                                    let allVideos = sectionVM.videoGroups.flatMap(\.videos)
-                                    nonShortsCountAtTrigger = allVideos.filter { !$0.isShort }.count
-                                    shortsCountAtTrigger = allVideos.filter(\.isShort).count
-                                    needsMoreNonShorts = true
-                                    needsMoreShorts = true
-                                    if let last = paginationTrigger {
-                                        sectionVM.loadMoreIfNeeded(lastVideo: last)
-                                    }
-                                }
+                                loadMore: { loadMoreOfAllTypes() }
                             )
                         }
+                        #else
+                        if !gridVideos.isEmpty || !feedShorts.isEmpty {
+                            VideoGridSection(
+                                videos: gridVideos,
+                                onSelect: { selectVideo($0, from: gridVideos) },
+                                loadMore: { loadMoreOfAllTypes() },
+                                shorts: feedShorts,
+                                onSelectShort: { selectVideo($0, from: feedShorts) },
+                                hasMore: sectionVM.isLoading
+                                    || sectionVM.videoGroups.last?.nextPageToken != nil,
+                                shortsAccessibilityID: selectedSection.type == .recommended
+                                    ? "recommended.shortsMosaic" : "browse.shortsMosaic"
+                            )
+                        }
+                        #endif
                         if sectionVM.isLoading {
                             ProgressView().frame(maxWidth: .infinity).padding()
                         }
@@ -708,6 +703,22 @@ public struct HomeView: View {
             if shouldTrigger {
                 sectionVM.loadMoreIfNeeded(lastVideo: trigger)
             }
+        }
+    }
+
+    /// Reaching the end of the feed means the user wants more content of ALL types — set
+    /// both flags so onChange keeps retrying until both shorts AND non-shorts have grown
+    /// (or pages are exhausted). With only one flag, a page that contains just the other
+    /// type would stall the retry.
+    private func loadMoreOfAllTypes() {
+        let allVideos = sectionVM.videoGroups.flatMap(\.videos)
+        shortsCountAtTrigger = allVideos.filter(\.isShort).count
+        nonShortsCountAtTrigger = allVideos.count - shortsCountAtTrigger
+        needsMoreShorts = true
+        needsMoreNonShorts = true
+        // The raw last video, because loadMoreIfNeeded checks membership in videoGroups.last.
+        if let last = sectionVM.videoGroups.last?.videos.last {
+            sectionVM.loadMoreIfNeeded(lastVideo: last)
         }
     }
 

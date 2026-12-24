@@ -43,6 +43,7 @@ public struct SettingsView: View {
             accountSection
             playerSection
             generalSection
+            CacheSettingsSection()
             uiSection
             sponsorBlockSection
             deArrowSection
@@ -604,6 +605,7 @@ struct SectionsSettingsView: View {
                 }
             }
         }
+        .pageBackground(grouped: true)
         .navigationTitle("Visible Sections")
         #if os(iOS)
         .toolbar(.visible, for: .navigationBar)
@@ -643,6 +645,7 @@ struct SponsorBlockExcludedChannelsView: View {
                 }
             }
         }
+        .pageBackground(grouped: true)
         .navigationTitle("Excluded Channels")
         #if os(iOS)
         .toolbar(.visible, for: .navigationBar)

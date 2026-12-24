@@ -7,7 +7,7 @@ import XCTest
 // inspect the extracted device log. Classify every skip before closing the task:
 //
 // LEGITIMATE skip:
-//   - "home.shortsRow not found" / "No shorts.card.*" — network or empty feed.
+//   - "home.shortsMosaic not found" / "No shorts.card.*" — network or empty feed.
 //   - "playing notification never fired" — embed failed to load (network/YouTube).
 //   - "paused notification never fired" — embed never entered paused state.
 //   - "playing (resume) notification never fired" — native play button tap missed;
@@ -85,14 +85,13 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
     }
 
     private func openFirstShort(timeout: TimeInterval = 25) throws {
-        let row = app.scrollViews["home.shortsRow"]
-        guard row.waitForExistence(timeout: timeout) else {
-            throw XCTSkip("home.shortsRow not found within \(timeout)s — network/feed issue")
+        guard let row = UITestHelpers.scrollToShortsMosaic(in: app, timeout: timeout) else {
+            throw XCTSkip("home.shortsMosaic not found within \(timeout)s — network/feed issue")
         }
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'shorts.card.'")
         let cards = row.descendants(matching: .any).matching(predicate)
         guard cards.firstMatch.waitForExistence(timeout: 10) else {
-            throw XCTSkip("No shorts.card.* in home.shortsRow — Shorts not loaded")
+            throw XCTSkip("No shorts.card.* in home.shortsMosaic — Shorts not loaded")
         }
         cards.firstMatch.tap()
         guard indexLabel.waitForExistence(timeout: 15) else {

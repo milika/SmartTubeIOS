@@ -39,11 +39,11 @@ public struct VideoCardView: View {
     #if os(iOS)
     @Environment(PlayerRouter.self) private var playerRouter
     #endif
+    @Environment(\.isFullWidthVideoCard) private var isFullWidth
+    @State private var channelAvatarURL: URL?
     @State private var localProgress: Double?
     @State private var watchLaterAlert: DownloadAlertItem?
     @State private var playlistPickerMode: PlaylistPickerSheet.Mode?
-    /// Index into `video.thumbnailFallbackURLs`. -1 = use primary `thumbnailURL`.
-    @State private var thumbnailFallbackIndex: Int = -1
     #if !os(tvOS)
     #if ENABLE_DOWNLOADS
     @Environment(VideoDownloadService.self) private var downloadService
@@ -421,7 +421,7 @@ public struct VideoCardView: View {
     // MARK: Grid layout (default)
 
     private var gridLayout: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             Color.clear
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(thumbnailView.clipped())
@@ -430,7 +430,6 @@ public struct VideoCardView: View {
                         watchProgressBar(progress)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .bottomTrailing) {
                     let dur = video.formattedDuration
                     if !dur.isEmpty { durationBadge(dur) }
@@ -445,33 +444,25 @@ public struct VideoCardView: View {
                     if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
                 }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(displayTitle)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(2, reservesSpace: true)
-                    .accessibilityIdentifier("video.card.title")
-                Text(video.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .onTapGesture {
-                        guard let channelId = video.channelId, !channelId.isEmpty else { return }
-                        NotificationCenter.default.post(
-                            name: .openChannel,
-                            object: nil,
-                            userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
-                        )
+            VStack(alignment: .leading, spacing: 8) {
+                titleText
+                    // Cards side by side keep the space of empty lines, so they line up.
+                    .lineLimit(2, reservesSpace: !isFullWidth)
+                if hasDetails {
+                    Divider()
+                    if isFullWidth {
+                        detailsRow(avatarSize: 32)
+                    } else {
+                        VStack(alignment: .leading, spacing: 4) {
+                            channelLabel(avatarSize: 20)
+                            viewCountLabel
+                        }
                     }
-                    .accessibilityIdentifier("video.card.channelName")
-                HStack(spacing: 4) {
-                    let vc = video.formattedViewCount
-                    if !vc.isEmpty { Text(vc) }
                 }
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 2)
+            .padding(isFullWidth ? 14 : 10)
         }
+        .videoCardBackground(topRadius: 0)
         // #153: without an explicit content shape, SwiftUI's default hit-test area for this
         // compound view can leave gaps (the VStack spacing, padding) untappable — invisible on
         // iOS/tvOS where touches are more forgiving, but very noticeable with a precise mouse
@@ -491,7 +482,7 @@ public struct VideoCardView: View {
                         watchProgressBar(progress)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
                     let dur = video.formattedDuration
                     if !dur.isEmpty { durationBadge(dur) }
@@ -502,36 +493,100 @@ public struct VideoCardView: View {
                 .overlay(alignment: .topTrailing) {
                     if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
                 }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(displayTitle)
-                    .font(.subheadline)
+            VStack(alignment: .leading, spacing: 6) {
+                titleText
                     .lineLimit(2)
-                    .accessibilityIdentifier("video.card.title")
-                Text(video.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .onTapGesture {
-                        guard let channelId = video.channelId, !channelId.isEmpty else { return }
-                        NotificationCenter.default.post(
-                            name: .openChannel,
-                            object: nil,
-                            userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
-                        )
-                    }
-                    .accessibilityIdentifier("video.card.channelName")
-                let vc = video.formattedViewCount
-                if !vc.isEmpty {
-                    Text(vc)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                if hasDetails {
+                    Divider()
+                    detailsRow(avatarSize: 20)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(8)
+        .videoCardBackground()
         .contentShape(Rectangle())  // #153: see gridLayout's doc comment
     }
 
     // MARK: Shared
+
+    private var titleText: some View {
+        Text(displayTitle)
+            .font(.subheadline.weight(.semibold))
+            .accessibilityIdentifier("video.card.title")
+    }
+
+    /// Some playlist cards have neither text.
+    private var hasDetails: Bool {
+        !video.channelTitle.isEmpty || !video.formattedViewCount.isEmpty
+    }
+
+    private func detailsRow(avatarSize: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            channelLabel(avatarSize: avatarSize)
+            Spacer(minLength: 0)
+            viewCountLabel
+                .layoutPriority(1)
+        }
+    }
+
+    private func channelLabel(avatarSize: CGFloat) -> some View {
+        detailLabel(video.channelTitle) {
+            if video.playlistId == video.id {
+                // A playlist's card shows its number of videos here.
+                Image(systemName: AppSymbol.stackLayers).frame(width: 20)
+            } else {
+                channelAvatar(size: avatarSize)
+            }
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard let channelId = video.channelId, !channelId.isEmpty else { return }
+            NotificationCenter.default.post(
+                name: .openChannel,
+                object: nil,
+                userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
+            )
+        }
+        .accessibilityIdentifier("video.card.channelName")
+    }
+
+    private var viewCountLabel: some View {
+        detailLabel(video.formattedViewCount, spacing: 3) { Image(systemName: AppSymbol.views).imageScale(.small) }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(video.formattedViewCount) views"))
+            .accessibilityHidden(video.formattedViewCount.isEmpty)
+    }
+
+    /// Invisible, but still takes up its line, when `text` is empty.
+    private func detailLabel(
+        _ text: String, spacing: CGFloat = 6, @ViewBuilder icon: () -> some View
+    ) -> some View {
+        HStack(spacing: spacing) {
+            icon()
+                .accessibilityHidden(true)
+            Text(text.isEmpty ? " " : text)
+                .lineLimit(1)
+        }
+        .opacity(text.isEmpty ? 0 : 1)
+    }
+
+    private func channelAvatar(size: CGFloat) -> some View {
+        let remembered = video.channelId.flatMap { ChannelAvatarStore.shared.cachedURL(for: $0) }
+        return ChannelAvatarView(url: channelAvatarURL ?? remembered, size: size)
+            .task(id: video.channelId) {
+                channelAvatarURL = nil
+                guard let channelId = video.channelId, !channelId.isEmpty else { return }
+                let api = api
+                channelAvatarURL = await ChannelAvatarStore.shared.url(for: channelId) {
+                    try await api.fetchChannelThumbnailURL(channelId: $0)
+                }
+            }
+    }
 
     /// Returns the DeArrow thumbnail URL if the feature is enabled and a timestamp is available.
     private var deArrowThumbnailURL: URL? {
@@ -552,13 +607,13 @@ public struct VideoCardView: View {
         if video.thumbnailURL == nil, video.id == "WL" || video.id == "LL" {
             systemPlaylistThumbnail
         } else {
-            // Walk a fallback chain on each successive failure:
-            //   -1 → deArrowThumbnailURL (community thumbnail), else maxresdefault.jpg when
-            //        High Resolution is on, else thumbnailURL (API-provided)
-            //    (High Resolution only: hq720.jpg, then the standard chain below)
-            //    0 → sddefault.jpg  (640×480, available for most videos)
-            //    1 → hqdefault.jpg  (480×360, always available)
-            //    2 → mqdefault.jpg  (320×180, always available — last resort)
+            // Shows the first of these that loads:
+            //    - deArrowThumbnailURL (community thumbnail), else maxresdefault.jpg when
+            //      High Resolution is on, else thumbnailURL (API-provided)
+            //    - hq720.jpg      (1280×720, High Resolution only)
+            //    - sddefault.jpg  (640×480, available for most videos)
+            //    - hqdefault.jpg  (480×360, always available)
+            //    - mqdefault.jpg  (320×180, always available — last resort)
             // High-res URLs are built from `/vi/<id>/`, so they only make sense for real
             // videos: playlist placeholder cards (Playlists section: id == playlistId) would
             // walk the whole chain against a playlist ID and end on a grey placeholder, and
@@ -566,43 +621,23 @@ public struct VideoCardView: View {
             let highRes =
                 store.settings.highResThumbnails && video.playlistId != video.id && !video.isShort
             let fallbacks = highRes ? video.highResThumbnailFallbackURLs : video.thumbnailFallbackURLs
-            let url: URL? =
-                thumbnailFallbackIndex < 0
-                ? (deArrowThumbnailURL ?? (highRes ? video.maxResThumbnailURL : video.thumbnailURL) ?? fallbacks.first)
-                : (thumbnailFallbackIndex < fallbacks.count ? fallbacks[thumbnailFallbackIndex] : nil)
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let img):
-                    img.resizable().scaledToFill()
-                case .failure:
-                    let nextIndex = thumbnailFallbackIndex + 1
-                    if nextIndex < fallbacks.count {
-                        placeholderThumbnail
-                            .onAppear { thumbnailFallbackIndex = nextIndex }
-                    } else {
-                        placeholderThumbnail
+            let primary = deArrowThumbnailURL ?? (highRes ? video.maxResThumbnailURL : video.thumbnailURL)
+            CachedThumbnail(urls: [primary].compactMap { $0 } + fallbacks)
+                .task(id: video.id) {
+                    #if canImport(WebKit)
+                    await BotGuardWebViewRunner.shared.prepare()
+                    #if !os(iOS)
+                    if !video.isShort {
+                        let videoId = video.id
+                        while !Task.isCancelled {
+                            await YouTubeWebViewHLSExtractor.preWarm(videoId: videoId)
+                            if await VideoPreloadCache.shared.cachedWKHLSURL(for: videoId) != nil { break }
+                            try? await Task.sleep(nanoseconds: 4_000_000_000)
+                        }
                     }
-                default:
-                    placeholderThumbnail.overlay(ProgressView())
+                    #endif
+                    #endif
                 }
-            }
-            .task(id: video.id) {
-                // Reset so a reused card slot always tries the primary URL for the new video.
-                thumbnailFallbackIndex = -1
-                #if canImport(WebKit)
-                await BotGuardWebViewRunner.shared.prepare()
-                #if !os(iOS)
-                if !video.isShort {
-                    let videoId = video.id
-                    while !Task.isCancelled {
-                        await YouTubeWebViewHLSExtractor.preWarm(videoId: videoId)
-                        if await VideoPreloadCache.shared.cachedWKHLSURL(for: videoId) != nil { break }
-                        try? await Task.sleep(nanoseconds: 4_000_000_000)
-                    }
-                }
-                #endif
-                #endif
-            }
         }
     }
 
@@ -614,10 +649,6 @@ public struct VideoCardView: View {
                 .font(.system(size: 36, weight: .light))
                 .foregroundStyle(Color.secondary)
         }
-    }
-
-    private var placeholderThumbnail: some View {
-        Rectangle().fill(Color.secondary.opacity(0.2))
     }
 
     private func watchProgressBar(_ fraction: Double) -> some View {
@@ -641,8 +672,8 @@ public struct VideoCardView: View {
             .padding(.vertical, 2)
             .background(.black.opacity(0.75))
             .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .padding(4)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .padding(6)
     }
 
     private var uploadDateLabel: String? {
@@ -699,8 +730,8 @@ public struct VideoCardView: View {
             .padding(.vertical, 2)
             .background(.red)
             .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .padding(4)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .padding(6)
     }
 
     /// #39: shown when this video was saved to Watch Later via this app. See
@@ -713,7 +744,7 @@ public struct VideoCardView: View {
             .background(.black.opacity(0.75))
             .foregroundStyle(.white)
             .clipShape(Circle())
-            .padding(4)
+            .padding(6)
             .accessibilityLabel(Text("Saved to Watch Later", bundle: .module))
     }
 }

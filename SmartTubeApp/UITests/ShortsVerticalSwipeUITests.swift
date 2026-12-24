@@ -4,7 +4,7 @@ import XCTest
 //
 // Regression tests for the Shorts player vertical-swipe navigation.
 // Verifies that swiping up 6 times in the Shorts player (from either the Home
-// or Recommended tab Shorts row) always advances to a new Short each time.
+// or Recommended tab) always advances to a new Short each time.
 //
 // These tests catch the regression where FEshorts deprecation left only 1–2
 // Shorts in the playlist, making it impossible to swipe past index 2.
@@ -56,19 +56,18 @@ final class ShortsVerticalSwipeUITests: XCTestCase {
         return n
     }
 
-    /// Waits up to `timeout` for `shortsRowID` scroll view to appear, then taps
+    /// Waits up to `timeout` for `mosaicID` to appear, then taps
     /// the first `shorts.card.*` card inside it.  Opens the Shorts player and
     /// waits for `shorts.indexLabel`.  Returns the opening label ("1 / N").
     @discardableResult
-    private func openFirstShort(in shortsRowID: String, timeout: TimeInterval = 25) throws -> String {
-        let row = app.scrollViews[shortsRowID]
-        guard row.waitForExistence(timeout: timeout) else {
-            try captureAndSkip("\(shortsRowID) not found within \(timeout)s — Shorts row missing", in: app)
+    private func openFirstShort(in mosaicID: String, timeout: TimeInterval = 25) throws -> String {
+        guard let row = UITestHelpers.scrollToShortsMosaic(mosaicID, in: app, timeout: timeout) else {
+            try captureAndSkip("\(mosaicID) not found within \(timeout)s — Shorts missing", in: app)
         }
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'shorts.card.'")
         let cards = row.descendants(matching: .any).matching(predicate)
         guard cards.firstMatch.waitForExistence(timeout: 10) else {
-            try captureAndSkip("No shorts.card.* in \(shortsRowID) — Shorts not loaded", in: app)
+            try captureAndSkip("No shorts.card.* in \(mosaicID) — Shorts not loaded", in: app)
         }
         cards.firstMatch.tap()
         guard indexLabel.waitForExistence(timeout: 15) else {
@@ -118,14 +117,14 @@ final class ShortsVerticalSwipeUITests: XCTestCase {
 
     // MARK: - Tests
 
-    /// Opens the first Short from the Home tab Shorts row and swipes up 6 times,
+    /// Opens the first Short from the Home tab and swipes up 6 times,
     /// asserting that each swipe advances to a new Short.
     func testHomeTabShortsAdvanceSixSwipes() throws {
-        try openFirstShort(in: "home.shortsRow")
+        try openFirstShort(in: "home.shortsMosaic")
         assertSwipesAdvance(count: 6, context: "Home")
     }
 
-    /// Opens the first Short from the Recommended tab Shorts row and swipes up 6 times,
+    /// Opens the first Short from the Recommended tab and swipes up 6 times,
     /// asserting that each swipe advances to a new Short.
     func testRecommendedTabShortsAdvanceSixSwipes() throws {
         // Navigate to the Recommended chip.
@@ -140,7 +139,7 @@ final class ShortsVerticalSwipeUITests: XCTestCase {
         UITestHelpers.scrollChipIntoView(rec, in: chipBar, app: app)
         rec.tap()
 
-        try openFirstShort(in: "recommended.shortsRow", timeout: 30)
+        try openFirstShort(in: "recommended.shortsMosaic", timeout: 30)
         assertSwipesAdvance(count: 6, context: "Recommended")
     }
 }

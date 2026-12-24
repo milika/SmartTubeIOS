@@ -167,7 +167,11 @@ struct SettingsIconTile: View {
         return
             symbol
             .foregroundStyle(
-                LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(
+                    colors: [.white.opacity(0.85), .white.opacity(0.6)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             )
             .overlay { edgeLight(on: symbol, offset: edge).opacity(0.9) }
             .overlay { edgeLight(on: symbol, offset: -edge).opacity(0.45) }

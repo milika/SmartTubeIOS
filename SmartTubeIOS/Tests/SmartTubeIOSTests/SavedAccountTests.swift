@@ -12,10 +12,10 @@ struct SavedAccountTests {
 
     @Test("switching keeps the previous account and removes the new one from the list")
     func switching() {
-        let a = account("a", gaiaId: "1")
-        let b = account("b", gaiaId: "2")
-        let c = account("c", gaiaId: "3")
-        #expect(SavedAccount.inactive([b, c], replacing: a, with: b) == [a, c])
+        let first = account("a", gaiaId: "1")
+        let second = account("b", gaiaId: "2")
+        let third = account("c", gaiaId: "3")
+        #expect(SavedAccount.inactive([second, third], replacing: first, with: second) == [first, third])
     }
 
     @Test("signing in to the active account again does not duplicate it")
@@ -27,10 +27,10 @@ struct SavedAccountTests {
 
     @Test("without an account ID, accounts are compared by token")
     func unknownAccountID() {
-        let a = account("a", gaiaId: nil)
-        let b = account("b", gaiaId: "2")
-        #expect(SavedAccount.inactive([], replacing: a, with: b) == [a])
-        #expect(SavedAccount.inactive([a], replacing: b, with: account("a", gaiaId: nil)) == [b])
+        let unknown = account("a", gaiaId: nil)
+        let known = account("b", gaiaId: "2")
+        #expect(SavedAccount.inactive([], replacing: unknown, with: known) == [unknown])
+        #expect(SavedAccount.inactive([unknown], replacing: known, with: account("a", gaiaId: nil)) == [known])
     }
 
     @Test("reads the account ID from an ID token")

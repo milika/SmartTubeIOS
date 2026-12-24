@@ -41,7 +41,10 @@ extension SettingsPage {
                 about: "Player is where you set how videos play.",
                 items: [
                     .init(title: "Playback", text: playback),
-                    .init(title: "Repeat and Autoplay", text: "Whether a video stops, repeats or leads to another one."),
+                    .init(
+                        title: "Repeat and Autoplay",
+                        text: "Whether a video stops, repeats or leads to another one."
+                    ),
                     .init(title: "Background", text: "Whether audio keeps playing after you leave the app."),
                 ]
             )

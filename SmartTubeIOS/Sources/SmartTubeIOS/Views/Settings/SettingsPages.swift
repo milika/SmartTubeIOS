@@ -80,7 +80,7 @@ private struct SettingsPageForm<Content: View>: View {
                         showInfo = true
                     } label: {
                         (Text(page.summary).foregroundStyle(.secondary)
-                            + Text(verbatim: " ")
+                            + Text(verbatim: " ")  // verbatim: separator between two localized strings
                             + Text("Learn more...").foregroundStyle(.tint))
                             .multilineTextAlignment(.leading)
                     }
@@ -115,8 +115,8 @@ struct PlayerSettingsPage: View {
 
                 #if !os(iOS)
                 Picker("Default Quality", selection: $store.settings.preferredQuality) {
-                    ForEach(AppSettings.VideoQuality.allCases, id: \.self) { q in
-                        Text(q.rawValue.capitalized).tag(q)
+                    ForEach(AppSettings.VideoQuality.allCases, id: \.self) { quality in
+                        Text(quality.rawValue.capitalized).tag(quality)
                     }
                 }
                 .accessibilityIdentifier("settings.preferredQualityPicker")
@@ -140,14 +140,14 @@ struct PlayerSettingsPage: View {
 
                 #if os(tvOS)
                 Picker("Seek Back", selection: $store.settings.seekBackSeconds) {
-                    ForEach(AppSettings.availableSeekOptions, id: \.self) { s in
-                        Text("\(s) s").tag(s)
+                    ForEach(AppSettings.availableSeekOptions, id: \.self) { seconds in
+                        Text("\(seconds) s").tag(seconds)
                     }
                 }
                 .accessibilityIdentifier("settings.seekBackRow")
                 Picker("Seek Forward", selection: $store.settings.seekForwardSeconds) {
-                    ForEach(AppSettings.availableSeekOptions, id: \.self) { s in
-                        Text("\(s) s").tag(s)
+                    ForEach(AppSettings.availableSeekOptions, id: \.self) { seconds in
+                        Text("\(seconds) s").tag(seconds)
                     }
                 }
                 .accessibilityIdentifier("settings.seekForwardRow")
@@ -350,8 +350,8 @@ struct InterfaceSettingsPage: View {
         SettingsPageForm(page: .interface) {
             Section {
                 Picker("Theme", selection: $store.settings.themeName) {
-                    ForEach(AppSettings.ThemeName.allCases, id: \.self) { t in
-                        Text(t.rawValue).tag(t)
+                    ForEach(AppSettings.ThemeName.allCases, id: \.self) { theme in
+                        Text(theme.rawValue).tag(theme)
                     }
                 }
                 .accessibilityIdentifier("settings.themeRow")
@@ -644,9 +644,9 @@ struct AboutSettingsPage: View {
     }
 
     private var appVersion: String {
-        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "\(v) (\(b))"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(version) (\(build))"
     }
 }
 

@@ -139,7 +139,7 @@ public actor TokenManager {
     }
 
     public func setOtherAccounts(_ accounts: [SavedAccount]) {
-        let json = (try? JSONEncoder().encode(accounts)).map { String(decoding: $0, as: UTF8.self) }
+        let json = (try? JSONEncoder().encode(accounts)).flatMap { String(bytes: $0, encoding: .utf8) }
         Self.kcSet(service: service, key: "st_other_accounts", value: accounts.isEmpty ? nil : json)
     }
 

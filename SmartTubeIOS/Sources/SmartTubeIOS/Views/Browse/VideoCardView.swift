@@ -464,7 +464,7 @@ public struct VideoCardView: View {
             }
             .padding(isFullWidth ? 14 : 10)
         }
-        .videoCardBackground()
+        .videoCardBackground(topRadius: 0)
         // #153: without an explicit content shape, SwiftUI's default hit-test area for this
         // compound view can leave gaps (the VStack spacing, padding) untappable — invisible on
         // iOS/tvOS where touches are more forgiving, but very noticeable with a precise mouse

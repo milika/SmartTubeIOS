@@ -37,7 +37,8 @@ struct ImageStoreTests {
 
     /// `capacity` is the number of test pictures that fit on disk.
     private func makeStore(
-        _ directory: URL, capacity: Int, maxAge: TimeInterval = .infinity, server: Server = Server(.data(ImageStoreTests.png))
+        _ directory: URL, capacity: Int, maxAge: TimeInterval = .infinity,
+        server: Server = Server(.data(ImageStoreTests.png))
     ) -> ImageStore {
         ImageStore(
             directory: directory, maxBytes: capacity * Self.png.count, maxMemory: 1_000_000, maxPixels: 100,
@@ -109,6 +110,22 @@ struct ImageStoreTests {
             #expect(await store.load(url("a")) == nil)
             #expect(await store.load(url("a")) == nil)
             #expect(await server.requests == 2)
+        }
+    }
+
+    @Test("lowering the limit deletes pictures right away, and clearing deletes all")
+    func limitAndClear() async {
+        await withDirectory { directory in
+            let store = makeStore(directory, capacity: 3)
+            for name in ["a", "b", "c"] { _ = await store.load(url(name)) }
+            #expect(store.bytesOnDisk == 3 * Self.png.count)
+            store.maxBytes = Self.png.count
+            #expect(!store.isOnDisk(url("b")))
+            #expect(store.isOnDisk(url("c")))
+            store.clear()
+            #expect(store.bytesOnDisk == 0)
+            #expect(!store.isOnDisk(url("c")))
+            #expect(store.imageInMemory(url("c")) == nil)
         }
     }
 }

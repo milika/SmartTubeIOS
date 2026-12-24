@@ -43,6 +43,7 @@ public struct SettingsView: View {
             accountSection
             playerSection
             generalSection
+            CacheSettingsSection()
             uiSection
             sponsorBlockSection
             deArrowSection

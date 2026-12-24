@@ -61,6 +61,13 @@ struct AppSettingsAppearanceTests {
         #expect(threeColumns.gridColumnsPortrait == 3)
     }
 
+    @Test("Thumbnail cache limit defaults to 50 MB and only accepts offered values")
+    func thumbnailCacheLimit() throws {
+        #expect(try decode("{}").thumbnailCacheLimit == 50)
+        #expect(try decode(#"{"thumbnailCacheLimit": 0}"#).thumbnailCacheLimit == 0)
+        #expect(try decode(#"{"thumbnailCacheLimit": 9999}"#).thumbnailCacheLimit == 50)
+    }
+
     @Test("High-res thumbnails default off and decode when present")
     func highResThumbnails() throws {
         #expect(try decode("{}").highResThumbnails == false)

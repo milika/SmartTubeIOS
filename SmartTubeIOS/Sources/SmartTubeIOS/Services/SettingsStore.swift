@@ -21,6 +21,7 @@ public final class SettingsStore {
                     "hideShorts \(oldValue.hideShorts ? "ON" : "OFF", privacy: .public) → \(self.settings.hideShorts ? "ON" : "OFF", privacy: .public)"
                 )
             }
+            if self.settings.thumbnailCacheLimit != oldValue.thumbnailCacheLimit { applyThumbnailCacheLimit() }
             self.save()
         }
     }
@@ -68,6 +69,11 @@ public final class SettingsStore {
         if ProcessInfo.processInfo.arguments.contains("--uitesting-disable-tos-player-on-ios") {
             self.useTOSPlayerOnIOS = false
         }
+        applyThumbnailCacheLimit()
+    }
+
+    private func applyThumbnailCacheLimit() {
+        ImageStore.thumbnails.maxBytes = settings.thumbnailCacheLimit * ImageStore.megabyte
     }
 
     public var hideMostRelevantSection: Bool {

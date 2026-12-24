@@ -16,8 +16,9 @@ final class ImageStore {
     static let avatars = ImageStore(
         directory: cacheDirectory("st-avatars"), maxBytes: 5 * megabyte, maxMemory: 10 * megabyte, maxPixels: 264)
     /// A video can get a new thumbnail at the same URL, so these are downloaded again after a week.
+    /// `SettingsStore` sets `maxBytes` at launch; until then nothing is deleted.
     static let thumbnails = ImageStore(
-        directory: cacheDirectory("st-thumbnails"), maxBytes: 50 * megabyte, maxMemory: 80 * megabyte,
+        directory: cacheDirectory("st-thumbnails"), maxBytes: .max, maxMemory: 80 * megabyte,
         maxPixels: 1280, maxAge: 7 * 24 * 3600)
 
     enum Download: Sendable {
@@ -39,7 +40,7 @@ final class ImageStore {
         var isMissing = false
     }
 
-    private static let megabyte = 1024 * 1024
+    static let megabyte = 1024 * 1024
 
     private let memory = NSCache<NSURL, CGImage>()
     private var loads: [URL: Task<Loaded, Never>] = [:]
@@ -49,7 +50,10 @@ final class ImageStore {
     private var files: [File] = []
 
     private let directory: URL
-    private let maxBytes: Int
+    /// Most bytes on disk. Lowering it deletes pictures right away.
+    var maxBytes: Int {
+        didSet { deleteLeastRecentlyUsed() }
+    }
     private let maxPixels: Int
     private let maxAge: TimeInterval
     private let download: @Sendable (URL) async -> Download
@@ -112,6 +116,17 @@ final class ImageStore {
         FileManager.default.fileExists(atPath: file(for: url).path)
     }
 
+    var bytesOnDisk: Int {
+        files.reduce(0) { $0 + $1.bytes }
+    }
+
+    func clear() {
+        for file in files { try? FileManager.default.removeItem(at: file.url) }
+        files = []
+        missing = []
+        memory.removeAllObjects()
+    }
+
     // MARK: Buffer
 
     private func remember(_ image: CGImage, for url: URL) {
@@ -124,7 +139,7 @@ final class ImageStore {
     }
 
     private func deleteLeastRecentlyUsed() {
-        var total = files.reduce(0) { $0 + $1.bytes }
+        var total = bytesOnDisk
         while total > maxBytes, let oldest = files.first {
             try? FileManager.default.removeItem(at: oldest.url)
             files.removeFirst()

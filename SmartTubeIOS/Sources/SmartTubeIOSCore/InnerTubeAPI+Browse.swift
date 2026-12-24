@@ -207,17 +207,19 @@ extension InnerTubeAPI {
 
     // MARK: - Shorts
 
+    /// The Shorts feed of the signed-in account. Falls back to a search, which is not personal.
     public func fetchShorts() async throws -> VideoGroup {
-        // NOTE (2026-05-24): Strategies 1–3 (FEshorts via postTV, postTVCategory, WEB)
-        // were removed because YouTube deprecated the FEshorts browseId — all three
-        // returned HTTP 400 on every client (TV+auth, TV-category, WEB). Confirmed via
-        // log analysis: the home browse with the same token/version succeeds (200), so
-        // it is specifically FEshorts that YouTube no longer accepts, not a client version
-        // or auth issue. yt-dlp (2026.03.17) does not use FEshorts at all and does not
-        // support the Shorts homepage feed. Search is the only working path right now.
-        // TODO: re-add a FEshorts attempt if YouTube re-enables it, or find a replacement
-        // browseId/params that yields a Shorts feed.
+        do {
+            let group = try await fetchShortsFeed()
+            if !group.videos.isEmpty { return group }
+            tubeLog.notice("fetchShorts: feed is empty — trying search")
+        } catch {
+            tubeLog.notice("fetchShorts: feed failed (\(error, privacy: .public)) — trying search")
+        }
+        return try await searchShorts()
+    }
 
+    private func searchShorts() async throws -> VideoGroup {
         // Search "#shorts" with the YouTube Shorts duration filter (EgIYAQ== / sp=EgIYAQ%3D%3D).
         // WEB client videoRenderer items in search results rarely carry reelWatchEndpoint or
         // the SHORTS overlay style, so parseVideoRenderer leaves isShort=false for most of them
@@ -252,11 +254,16 @@ extension InnerTubeAPI {
         // so we can route the continuation to the correct client without retrying all.
         //
         // Prefix  Client         Auth needed
+        // "reel:" Shorts feed    yes (Bearer)
         // "stv:"  postTV         yes (Bearer)
         // "stvc:" postTVCategory no
         // "web:"  WEB browse     no
         // "srch:" search         no
         // ""      legacy         try-all (backward compat)
+        if continuationToken.hasPrefix(Self.shortsFeedTokenPrefix) {
+            return try await fetchShortsFeedPage(
+                token: String(continuationToken.dropFirst(Self.shortsFeedTokenPrefix.count)))
+        }
         let (source, rawToken): (String, String) = {
             let tagged: [(String, String)] = [
                 ("stv:", "stv"), ("stvc:", "stvc"), ("web:", "web"), ("srch:", "srch"),

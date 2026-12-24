@@ -54,7 +54,7 @@ public struct BrowseSection {
 ### Key Methods in InnerTubeAPI
 - `fetchHome(continuationToken)` - Single VideoGroup (flat parse)
 - `fetchHomeRows(continuationToken)` - **[VideoGroup]** - Multiple horizontal shelves
-- `fetchShorts()` - Browse ID: `"FEshorts"` 
+- `fetchShorts()` - Shorts feed of the account (`reel/reel_item_watch`, then `reel/reel_watch_sequence` per page), with a "#shorts" search as fallback
 - `fetchSubscriptions()` - Browse ID: `"FEsubscriptions"`
 - `fetchHistory()` - Browse ID: `"FEhistory"`
 - `fetchMusic()` - Browse ID: `"FEmusic_home"`
@@ -199,8 +199,8 @@ let gridVideos = vm.videoGroups
 1. **Home feed** (`fetchHomeRows`) returns mixed content: some shelves contain only regular videos, some might have shorts
    - Shorts appear as individual items mixed within regular video rows
    
-2. **Shorts section** (`fetchShorts` → browse ID `"FEshorts"`) returns dedicated shorts feed
-   - Browse ID: `"FEshorts"` parsed via `parseReelItemRenderer` or `parseVideoGroup`
+2. **Shorts section** (`fetchShorts`) returns the Shorts feed of the account
+   - Parsed in `InnerTubeAPI+ShortsFeed.swift`, which leaves out ads and requests each title separately
    - Videos have `isShort: true`
 
 3. **Settings** (`AppSettings.hideShorts`):

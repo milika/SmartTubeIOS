@@ -869,11 +869,13 @@ extension InnerTubeAPI {
     /// Android alignment: when Bearer token is present, no ?key= param is sent
     /// (mirrors RetrofitOkHttpHelper — authHeaders non-empty → skip key, apply Bearer headers).
     /// When unauthenticated, the WEB key is used as on all other clients.
+    /// `fieldMask` limits the response to these fields.
     func postTV(
         endpoint: String,
         body: [String: Any],
         useAuth: Bool = true,
-        explicitBearerToken: String? = nil
+        explicitBearerToken: String? = nil,
+        fieldMask: String? = nil
     ) async throws -> [String: Any] {
         guard
             var comps = URLComponents(
@@ -899,6 +901,7 @@ extension InnerTubeAPI {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             activeChannel.apply(to: &request)
         }
+        if let fieldMask { request.setValue(fieldMask, forHTTPHeaderField: "X-Goog-FieldMask") }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let authLabel = shouldAuthenticate ? "yes" : "no"
         tubeLog.notice("POST /\(endpoint, privacy: .public) [TV] auth=\(authLabel, privacy: .public)")

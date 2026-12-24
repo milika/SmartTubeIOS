@@ -40,7 +40,7 @@ public final class BrowseViewModel {
     public var error: Error?
     /// True when the current section requires authentication and the user is not signed in.
     public private(set) var isAuthRequired: Bool = false
-    /// Shorts fetched from FEshorts for the Recommended section.
+    /// Shorts of the Shorts feed for the Recommended section.
     /// Always empty for all other sections.
     public private(set) var recommendedShortsVideos: [Video] = []
     /// Keeps track of Most Relevant shelf videos
@@ -407,8 +407,7 @@ public final class BrowseViewModel {
                 break
             }
             let group = try await api.fetchHome()
-            // Fetch Shorts in parallel: dedicated search + subs feed.
-            // FEshorts browseId is deprecated (HTTP 400). The subs TV-browse
+            // Fetch Shorts in parallel: Shorts feed + subs feed. The subs TV-browse
             // (tileRenderer, ustreamerConfig "GgIIBQ==") is the most reliable
             // source of many Shorts — mirrors HomeViewModel.homeShortsVideos.
             async let shortsFetch: VideoGroup? = try? api.fetchShorts()

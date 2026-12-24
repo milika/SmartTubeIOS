@@ -865,7 +865,7 @@ extension PlayerControlsOverlay {
     private var speedLabel: String {
         store.settings.playbackSpeed == 1.0
             ? "Normal"
-            : String(format: "%.2g", store.settings.playbackSpeed) + "×"
+            : String(format: "%.3g", store.settings.playbackSpeed) + "×"
     }
 
     private var qualityLabel: String {

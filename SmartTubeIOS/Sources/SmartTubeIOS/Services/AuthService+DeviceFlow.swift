@@ -53,6 +53,7 @@ extension AuthService {
     ) async {
         authLog.notice("Starting poll loop (interval \(Int(interval))s, immediate=\(pollImmediately))")
         var skipInitialSleep = pollImmediately
+        var didExchange = false
         while !Task.isCancelled {
             if skipInitialSleep {
                 skipInitialSleep = false
@@ -63,13 +64,17 @@ extension AuthService {
 
             do {
                 try await exchangeDeviceCode(deviceCode: deviceCode, creds: creds)
+                didExchange = true
+                // The code is used up: nothing may poll for it again.
+                pendingActivation = nil
+                currentDeviceCode = nil
+                completedSignIns += 1
                 authLog.notice("✅ Token exchanged — fetching user info")
                 try await fetchUserInfo()
                 authLog.notice("✅ Signed in as \(self.accountName ?? "unknown")")
                 // Fetch YouTube.com SAPISID cookie for WEB_CREATOR SAPISIDHASH auth.
                 // Best-effort: runs in background, failure doesn't block sign-in.
                 Task { await self.fetchYouTubeWebCookies() }
-                pendingActivation = nil
                 pollTask = nil
                 return
             } catch AuthError.authorizationPending {
@@ -79,12 +84,12 @@ extension AuthService {
                 authLog.notice("slow_down received — waiting extra 5s")
                 try? await Task.sleep(nanoseconds: UInt64(5 * 1_000_000_000))
                 continue
-            } catch let urlError as URLError {
+            } catch let urlError as URLError where !didExchange {
                 authLog.notice("Network error during poll (transient, retrying): \(urlError.localizedDescription)")
                 continue
             } catch {
                 authLog.error("❌ Poll error: \(String(describing: error))")
-                if isSignedIn { return }
+                if didExchange { return }
                 self.error = error
                 pendingActivation = nil
                 pollTask = nil
@@ -125,7 +130,17 @@ extension AuthService {
 
         guard (200..<300).contains(statusCode) else { throw AuthError.tokenExchangeFailed }
 
+        let newGaiaId = (json["id_token"] as? String).flatMap(SavedAccount.gaiaId(fromIDToken:))
+        // Adding an account while another one is signed in.
+        if isSignedIn, let newRefreshToken = json["refresh_token"] as? String {
+            makeActive(
+                SavedAccount(
+                    refreshToken: newRefreshToken, gaiaId: newGaiaId, name: nil, avatarURL: nil, pageId: nil))
+            return
+        }
+
         accessToken = json["access_token"] as? String
+        gaiaId = newGaiaId
         if let r = json["refresh_token"] as? String { refreshToken = r }
         if let exp = json["expires_in"] as? TimeInterval {
             tokenExpiry = Date().addingTimeInterval(exp - 60)

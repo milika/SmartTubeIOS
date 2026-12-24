@@ -6,6 +6,7 @@ public enum AuthError: LocalizedError {
     case cancelled
     case missingCode
     case tokenExchangeFailed
+    case refreshTokenRejected
     case notSignedIn
     case configurationError
     case deviceCodeRequestFailed
@@ -18,6 +19,7 @@ public enum AuthError: LocalizedError {
         case .cancelled: return "Sign-in was cancelled"
         case .missingCode: return "OAuth code was missing from callback"
         case .tokenExchangeFailed: return "Failed to exchange code for tokens"
+        case .refreshTokenRejected: return "This account was signed out. Add it again to use it."
         case .notSignedIn: return "You are not signed in"
         case .configurationError: return "OAuth credentials could not be obtained"
         case .deviceCodeRequestFailed: return "Could not start sign-in. Check your internet connection."

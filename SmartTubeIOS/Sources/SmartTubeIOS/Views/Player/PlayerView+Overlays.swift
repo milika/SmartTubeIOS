@@ -356,7 +356,7 @@ extension PlayerView {
                 Text(
                     store.settings.playbackSpeed == 1.0
                         ? "Normal"
-                        : "\(store.settings.playbackSpeed, specifier: "%.2g")×"
+                        : "\(store.settings.playbackSpeed, specifier: "%.3g")×"
                 )
                 .foregroundStyle(.secondary)
             }

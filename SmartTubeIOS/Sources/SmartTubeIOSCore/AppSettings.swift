@@ -36,6 +36,27 @@ public struct AppSettings: Codable {
 
     /// When `true`, the current video replays from the start instead of advancing.
     public var loopEnabled: Bool
+
+    /// What happens when a video ends. Playing from the queue continues to its next video
+    /// unless this is `.loop`.
+    public enum EndOfVideoAction: CaseIterable, Sendable {
+        case nothing, loop, autoplay
+    }
+
+    /// Single choice over `loopEnabled` and `autoplayEnabled`; the players check loop first.
+    /// Choosing `.loop` keeps `autoplayEnabled`, so turning Loop off in the player restores
+    /// the previous choice.
+    public var endOfVideoAction: EndOfVideoAction {
+        get {
+            if loopEnabled { return .loop }
+            return autoplayEnabled ? .autoplay : .nothing
+        }
+        set {
+            loopEnabled = newValue == .loop
+            if newValue != .loop { autoplayEnabled = newValue == .autoplay }
+        }
+    }
+
     /// When `true`, autoplay picks a random video from the related-videos list.
     public var shuffleEnabled: Bool
     /// When `true`, playing from the Current Queue picks a random remaining video instead of the next sequential one.
@@ -195,7 +216,17 @@ public struct AppSettings: Codable {
 
     // MARK: Types
 
-    /// Canonical ordered list of selectable playback speeds — single source of truth.
+    /// Speeds offered for the default playback speed in Settings, in ascending order.
+    public static let playbackSpeedStops: [Double] = [0.25, 0.5, 1, 1.5, 2, 3, 5]
+
+    /// Index of the stop closest to `speed`, which can be any speed picked in the player.
+    public static func nearestPlaybackSpeedStop(to speed: Double) -> Int {
+        playbackSpeedStops.indices.min {
+            abs(playbackSpeedStops[$0] - speed) < abs(playbackSpeedStops[$1] - speed)
+        } ?? 0
+    }
+
+    /// Speeds offered in the player menus.
     public static let availableSpeeds: [Double] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 
     /// Canonical ordered list of selectable seek-interval values (seconds) — used by Stepper on iOS and Picker on tvOS.

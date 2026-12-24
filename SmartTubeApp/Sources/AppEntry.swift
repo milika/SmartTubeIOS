@@ -36,6 +36,10 @@ struct AppEntry: App {
     @State private var cardDownloadService: VideoDownloadService
     #endif
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    /// New identity for the Settings window's stack per opening, so its PIN lock re-arms.
+    @State private var settingsWindowVisit = 0
+    #endif
     #if os(iOS)
     @State private var watchLaterAlert: WatchLaterAlert?
     private struct WatchLaterAlert: Identifiable {
@@ -190,7 +194,9 @@ struct AppEntry: App {
         .defaultSize(width: 1280, height: 800)
 
         Settings {
-            SettingsView()
+            NavigationStack { SettingsView() }
+                .id(settingsWindowVisit)
+                .onDisappear { settingsWindowVisit += 1 }
                 .environment(authService)
                 .environment(browseViewModel)
                 .environment(settingsStore)

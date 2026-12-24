@@ -714,7 +714,7 @@ public struct TOSPlayerView: View {
     }
 
     private func speedLabel(for speed: Double) -> String {
-        speed == 1.0 ? "Normal (1\u{d7})" : String(format: "%.2g\u{d7}", speed)
+        speed == 1.0 ? "Normal (1\u{d7})" : String(format: "%.3g\u{d7}", speed)
     }
 
     // MARK: - More menu (Like/Dislike, Sleep Timer, Share, Comments)

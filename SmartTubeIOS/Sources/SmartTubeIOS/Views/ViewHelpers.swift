@@ -117,6 +117,27 @@ struct DownloadAlertItem: Identifiable {
     let message: String
 }
 
+// MARK: - Raised icons
+
+extension View {
+    /// Gives an icon depth: a specular highlight along the edge of `shape` and a drop shadow.
+    /// `size` is the width of the icon.
+    func raised(in shape: some InsettableShape, size: CGFloat) -> some View {
+        overlay {
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0.15)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: max(1, size / 50)
+            )
+        }
+        .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+        .shadow(color: .black.opacity(0.25), radius: size * 0.08, y: size * 0.05)
+    }
+}
+
 // MARK: - AppSymbol
 //
 // Single source of truth for SF Symbol names used across the app.
@@ -160,7 +181,16 @@ enum AppSymbol {
     static let qrcode = "qrcode"
     static let colorSwatch = "circle.fill"
 
+    // MARK: - Settings pages
+    static let playerSettings = "play.rectangle.fill"
+    static let interfaceSettings = "paintbrush.fill"
+    static let lock = "lock.fill"
+    static let experimental = "flask.fill"
+    static let info = "info.circle.fill"
+
     // MARK: - People / account
+    static let person = "person.fill"
+    static let addAccount = "person.badge.plus"
     static let personCircle = "person.crop.circle"
     static let personRectangle = "person.crop.rectangle"
     static let personCircleQuestion = "person.crop.circle.badge.questionmark"

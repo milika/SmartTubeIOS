@@ -78,8 +78,20 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
 
     private var app: XCUIApplication { Self.sharedApp }
 
-    private func openSettings() {
+    /// Opens the Settings root, or one of its pages (`settings.page.<page>`).
+    private func openSettings(page: String? = nil) {
         UITestHelpers.tapTab(named: "Settings", in: app)
+        let aboutRow = app.descendants(matching: .any)["settings.page.about"].firstMatch
+        if !aboutRow.waitForExistence(timeout: 2) {
+            // An earlier test left a page open: tapping the selected tab pops to the root.
+            app.tabBars.buttons["Settings"].tap()
+            XCTAssertTrue(aboutRow.waitForExistence(timeout: 5), "Settings root must be showing")
+        }
+        guard let page else { return }
+        let row = app.descendants(matching: .any)["settings.page.\(page)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "settings.page.\(page) row must be present")
+        row.tap()
+        XCTAssertTrue(aboutRow.waitForNonExistence(timeout: 5), "The \(page) page must cover the Settings root")
     }
 
     /// Collects all currently visible `video.card.*` element identifiers.
@@ -116,7 +128,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testPlayerSectionVisible() {
-        openSettings()
+        openSettings(page: "player")
         let speedRow = app.cells.containing(.staticText, identifier: "Playback Speed").firstMatch
         XCTAssertTrue(
             speedRow.waitForExistence(timeout: 5),
@@ -124,7 +136,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testHideShortsToggleToggles() {
-        openSettings()
+        openSettings(page: "interface")
         let form = app.collectionViews.firstMatch
         let toggle = form.switches["settings.hideShortsToggle"]
         UITestHelpers.scrollUntilVisible(toggle, in: form)
@@ -141,7 +153,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testVisibleSectionsNavigationLinkOpens() {
-        openSettings()
+        openSettings(page: "interface")
         let form = app.collectionViews.firstMatch
         let link = form.cells.containing(.staticText, identifier: "Visible Sections").firstMatch
         UITestHelpers.scrollUntilVisible(link, in: form)
@@ -156,7 +168,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testSponsorBlockToggleEnablesSection() {
-        openSettings()
+        openSettings(page: "sponsorBlock")
         let form = app.collectionViews.firstMatch
         let toggleQuery = app.switches["settings.sponsorBlockToggle"]
         UITestHelpers.scrollUntilVisible(toggleQuery, in: form)
@@ -197,7 +209,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testAboutSectionResetButtonVisible() {
-        openSettings()
+        openSettings(page: "about")
         let form = app.collectionViews.firstMatch
         let resetButton = form.buttons["settings.resetAllButton"]
         UITestHelpers.scrollUntilVisible(resetButton, in: form)
@@ -207,7 +219,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testResetAllSettingsShowsConfirmation() {
-        openSettings()
+        openSettings(page: "about")
         let form = app.collectionViews.firstMatch
         let resetButton = form.buttons["settings.resetAllButton"]
         UITestHelpers.scrollUntilVisible(resetButton, in: form)
@@ -225,7 +237,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     }
 
     func testAudioOnlyToggleAbsentFromSettings() {
-        openSettings()
+        openSettings(page: "player")
         let form = app.collectionViews.firstMatch
         XCTAssertTrue(
             form.waitForExistence(timeout: 5),
@@ -240,7 +252,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     /// The "Landscape Always Play" toggle must no longer appear in Settings (moved to in-player lock button).
     /// Moved here from LandscapeLockButtonUITests which uses a deeplink launch profile.
     func testLandscapeAlwaysPlayRemovedFromSettings() {
-        openSettings()
+        openSettings(page: "player")
         let form = app.collectionViews.firstMatch
         XCTAssertTrue(
             form.waitForExistence(timeout: 5),
@@ -268,7 +280,7 @@ final class HomeFeedAndSettingsUITests: XCTestCase {
     /// The "Prefer H.264 Codec" toggle must not appear on iOS — it only affects the
     /// AVPlayer DASH/HLS pipeline, which TOS (the default iOS player) never uses.
     func testPreferH264ToggleAbsentFromIOSSettings() {
-        openSettings()
+        openSettings(page: "player")
         let form = app.collectionViews.firstMatch
         XCTAssertTrue(
             form.waitForExistence(timeout: 5),

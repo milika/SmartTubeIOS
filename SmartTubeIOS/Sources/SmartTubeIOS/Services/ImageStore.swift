@@ -154,7 +154,7 @@ final class ImageStore {
 
     // MARK: Off the main actor
 
-    private nonisolated static func load(
+    nonisolated private static func load(
         _ url: URL, file: URL, maxPixels: Int, maxAge: TimeInterval, download: @Sendable (URL) async -> Download
     ) async -> Loaded {
         let created = (try? file.resourceValues(forKeys: [.creationDateKey]))?.creationDate
@@ -173,14 +173,14 @@ final class ImageStore {
         }
     }
 
-    private nonisolated static func read(_ file: URL, maxPixels: Int) -> (image: CGImage, bytes: Int)? {
+    nonisolated private static func read(_ file: URL, maxPixels: Int) -> (image: CGImage, bytes: Int)? {
         guard let data = try? Data(contentsOf: file), let image = decode(data, maxPixels: maxPixels) else { return nil }
         // The modification date records the last use for the next launch.
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
         return (image, data.count)
     }
 
-    private nonisolated static func decode(_ data: Data, maxPixels: Int) -> CGImage? {
+    nonisolated private static func decode(_ data: Data, maxPixels: Int) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceShouldCacheImmediately: true,
@@ -191,13 +191,13 @@ final class ImageStore {
     }
 
     /// Without `URLCache`, which would keep a second copy of every picture on disk.
-    private nonisolated static let session: URLSession = {
+    nonisolated private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         return URLSession(configuration: configuration)
     }()
 
-    private nonisolated static func fetch(_ url: URL) async -> Download {
+    nonisolated private static func fetch(_ url: URL) async -> Download {
         guard let (data, response) = try? await session.data(from: url) else { return .failed }
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: return .data(data)

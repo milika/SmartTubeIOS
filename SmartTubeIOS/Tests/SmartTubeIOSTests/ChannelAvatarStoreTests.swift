@@ -24,7 +24,10 @@ struct ChannelAvatarStoreTests {
 
     private func withDefaults(_ body: @MainActor (UserDefaults) async -> Void) async {
         let suite = "ChannelAvatarStoreTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            Issue.record("could not create UserDefaults suite \(suite)")
+            return
+        }
         await body(defaults)
         defaults.removePersistentDomain(forName: suite)
     }

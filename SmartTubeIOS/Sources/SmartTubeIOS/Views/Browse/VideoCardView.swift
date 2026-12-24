@@ -539,18 +539,18 @@ public struct VideoCardView: View {
                 channelAvatar(size: avatarSize)
             }
         }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                guard let channelId = video.channelId, !channelId.isEmpty else { return }
-                NotificationCenter.default.post(
-                    name: .openChannel,
-                    object: nil,
-                    userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
-                )
-            }
-            .accessibilityIdentifier("video.card.channelName")
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard let channelId = video.channelId, !channelId.isEmpty else { return }
+            NotificationCenter.default.post(
+                name: .openChannel,
+                object: nil,
+                userInfo: ["channelId": channelId, "channelTitle": video.channelTitle]
+            )
+        }
+        .accessibilityIdentifier("video.card.channelName")
     }
 
     private var viewCountLabel: some View {

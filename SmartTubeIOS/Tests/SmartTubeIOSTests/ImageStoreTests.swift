@@ -8,10 +8,11 @@ import Testing
 struct ImageStoreTests {
 
     /// A 1×1 PNG.
-    private static let png = Data(
-        base64Encoded:
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-    )!
+    private static let png =
+        Data(
+            base64Encoded:
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        ) ?? Data()
 
     private actor Server {
         private(set) var requests = 0
@@ -27,7 +28,9 @@ struct ImageStoreTests {
         }
     }
 
-    private func url(_ name: String) -> URL { URL(string: "https://example.com/\(name)")! }
+    private func url(_ name: String) -> URL {
+        URL(string: "https://example.com/\(name)") ?? URL(filePath: name)
+    }
 
     private func withDirectory(_ body: @MainActor (URL) async -> Void) async {
         let directory = FileManager.default.temporaryDirectory.appending(path: "ImageStoreTests-\(UUID())")

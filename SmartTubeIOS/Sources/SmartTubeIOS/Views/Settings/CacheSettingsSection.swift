@@ -15,7 +15,7 @@ struct CacheSettingsSection: View {
                     if limit == 0 {
                         Text("Off").tag(limit)
                     } else {
-                        Text(verbatim: "\(limit) MB").tag(limit)
+                        Text(verbatim: "\(limit) MB").tag(limit)  // verbatim: number and unit, same in every language
                     }
                 }
             }

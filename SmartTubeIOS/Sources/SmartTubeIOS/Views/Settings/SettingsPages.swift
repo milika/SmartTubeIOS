@@ -457,7 +457,7 @@ struct SponsorBlockSettingsPage: View {
             if store.settings.sponsorBlockEnabled {
                 Section {
                     ForEach(SponsorSegment.Category.allCases, id: \.self) { cat in
-                        HStack {
+                        HStack(spacing: 14) {
                             Circle()
                                 .fill(cat.color)
                                 .frame(width: 10, height: 10)

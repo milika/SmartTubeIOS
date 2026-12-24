@@ -176,8 +176,11 @@ struct SettingsIconTile: View {
         // Liquid Glass needs the iOS 26 SDK (Xcode 26, Swift 6.2).
         #if compiler(>=6.2)
         if #available(iOS 26.0, macOS 26.0, tvOS 26.0, *), !store.settings.disableLiquidGlass {
-            // The glass is the tile itself, so nothing shows around it.
-            content.glassEffect(.regular.tint(color), in: shape)
+            // The glass is the tile itself, so nothing shows around it. The color is behind
+            // the glass, not its tint: tinted glass was gray for a moment when the app reopened.
+            content
+                .glassEffect(.clear, in: shape)
+                .background(color.gradient, in: shape)
         } else {
             content.background(color.gradient, in: shape).raised(in: shape, size: size)
         }

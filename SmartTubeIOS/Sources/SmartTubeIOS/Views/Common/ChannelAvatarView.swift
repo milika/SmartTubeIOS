@@ -12,7 +12,7 @@ struct ChannelAvatarView: View {
     private var image: CGImage? {
         guard let url else { return nil }
         if let loaded, loaded.url == url { return loaded.image }
-        return AvatarImageStore.shared.image(for: url)
+        return ImageStore.avatars.image(for: url)
     }
 
     var body: some View {
@@ -36,7 +36,7 @@ struct ChannelAvatarView: View {
         .raised(in: Circle(), size: size)
         .accessibilityHidden(true)
         .task(id: url) {
-            guard let url, let image = await AvatarImageStore.shared.load(url), !Task.isCancelled else { return }
+            guard let url, let image = await ImageStore.avatars.load(url), !Task.isCancelled else { return }
             loaded = (url, image)
         }
     }
